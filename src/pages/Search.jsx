@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Grid3X3, List, SlidersHorizontal, X, ChevronDown, Search, Star, TrendingUp, Clock } from "lucide-react";
+import { Grid3X3, List, SlidersHorizontal, X, ChevronDown, Search as SearchIcon, Star, TrendingUp, Clock } from "lucide-react";
 import SearchFilters from "../components/search/SearchFilters";
 import ProductCard from "../components/common/ProductCard";
 import Pagination from "../components/common/Pagination";
