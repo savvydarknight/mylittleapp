@@ -109,7 +109,15 @@ function FlashDealsBanner({ deals }) {
           {deals.map(p => (
             <Link key={p.id} to={`/product/${p.slug}`}
               className="bg-white/10 hover:bg-white/20 rounded-xl p-3 transition group">
-              <img src={p.images?.[0]} alt={p.title} className="w-full h-28 object-contain rounded-lg mb-2 bg-white/5 p-1 group-hover:scale-105 transition-transform" loading="lazy" />
+              <div className="w-full h-28 rounded-xl overflow-hidden bg-white/10 mb-2 flex items-center justify-center">
+              <img
+                src={p.images?.[0]}
+                alt={p.title}
+                className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+                onError={e => { e.currentTarget.style.opacity = "0.3"; }}
+              />
+            </div>
               <p className="text-xs font-medium line-clamp-2 leading-snug mb-1 text-white/90">{p.title}</p>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-amber-300">{formatPrice(p.price)}</span>
