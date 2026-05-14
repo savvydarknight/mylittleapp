@@ -83,16 +83,11 @@ export default function CategoryPage() {
           <SearchFilters filters={{...filters,category:id}} onChange={handleFilter} resultCount={result.total}/>
         </aside>
         {showFilters && (
-          <>
-            <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={()=>setShowFilters(false)}/>
-            <div className="fixed inset-y-0 right-0 w-80 bg-gray-50 z-50 p-4 overflow-y-auto shadow-2xl slide-in-right">
-              <div className="flex items-center justify-between mb-3">
-                <span className="font-semibold">Filters</span>
-                <button onClick={()=>setShowFilters(false)} className="p-1.5 rounded-lg hover:bg-gray-200"><X size={18}/></button>
-              </div>
-              <SearchFilters filters={{...filters,category:id}} onChange={handleFilter} resultCount={result.total}/>
-            </div>
-          </>
+          <CategoryFilterSheet
+            filters={{...filters,category:id}}
+            onChange={(f)=>{handleFilter(f);}}
+            onClose={()=>setShowFilters(false)}
+          />
         )}
         <div className="flex-1 min-w-0">
           <div className={cn("gap-3", viewMode==="grid"?"grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4":"flex flex-col")}>
@@ -105,5 +100,36 @@ export default function CategoryPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Inline bottom sheet for CategoryPage (same pattern as Search)
+function CategoryFilterSheet({ filters, onChange, onClose }) {
+  const [closing, setClosing] = useState(false);
+  const dismiss = () => { setClosing(true); setTimeout(onClose, 280); };
+  const apply = (f) => { onChange(f); dismiss(); };
+
+  return (
+    <>
+      <div
+        className={cn("fixed inset-0 bg-black/50 z-[80] lg:hidden transition-opacity duration-280", closing?"opacity-0":"opacity-100")}
+        onClick={dismiss}
+      />
+      <div className={cn(
+        "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col max-h-[80vh]",
+        closing ? "slide-down-sheet" : "slide-up-sheet"
+      )}>
+        <div className="flex justify-center pt-3 pb-1 shrink-0">
+          <div className="w-10 h-1 bg-gray-300 rounded-full"/>
+        </div>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 shrink-0">
+          <span className="font-bold text-gray-900">Filters</span>
+          <button onClick={dismiss} className="p-1.5 rounded-xl hover:bg-gray-100"><X size={18}/></button>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <SearchFilters filters={filters} onChange={apply} resultCount={null}/>
+        </div>
+      </div>
+    </>
   );
 }
