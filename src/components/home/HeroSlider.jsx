@@ -45,7 +45,7 @@ export default function HeroSlider() {
   return (
     <section className="relative w-full overflow-hidden rounded-2xl shadow-xl" aria-label="Featured promotions"
       onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
-      style={{ aspectRatio: "21/8" }}>
+      style={{ aspectRatio: "21/10" }}>
 
       {/* Track */}
       <div className="flex h-full will-change-transform"
