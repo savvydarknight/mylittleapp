@@ -339,138 +339,206 @@ export default function Search() {
 function BottomSheetFilters({ filters, onChange, onClose }) {
   const [closing, setClosing] = useState(false);
   const [local, setLocal] = useState({
-    category: filters.category,
     brand: filters.brand,
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,
     minRating: filters.minRating,
   });
   const dragStartY = useRef(0);
+  const sheetRef = useRef(null);
 
   const dismiss = useCallback(() => {
     setClosing(true);
-    setTimeout(onClose, 270);
+    setTimeout(onClose, 330);
   }, [onClose]);
 
-  const apply = () => { onChange(local); dismiss(); };
-  const clearAll = () => setLocal({ category:"", brand:"", minPrice:"", maxPrice:"", minRating:"" });
+  const apply = () => { onChange({ ...filters, ...local }); dismiss(); };
+  const clearAll = () => setLocal({ brand:"", minPrice:"", maxPrice:"", minRating:"" });
+  const toggleLocal = (key, val) => setLocal(f => ({ ...f, [key]: f[key]===val ? "" : val }));
+  const togglePrice = (min, max) => setLocal(f => ({
+    ...f,
+    minPrice: f.minPrice===min && f.maxPrice===max ? "" : min,
+    maxPrice: f.minPrice===min && f.maxPrice===max ? "" : max,
+  }));
 
-  const toggleLocal = (key, val) =>
-    setLocal(f => ({ ...f, [key]: f[key] === val ? "" : val }));
+  // Derive brands actually present in current results (smarter filtering)
+  const resultBrands = useMemo(() => {
+    const base = getProducts({ q: filters.q, category: filters.category, limit: 999 });
+    const counts = {};
+    base.products.forEach(p => { counts[p.brand] = (counts[p.brand]||0)+1; });
+    return Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([brand,count])=>({ brand, count }));
+  }, [filters.q, filters.category]);
 
-  const togglePrice = (min, max) =>
-    setLocal(f => ({
-      ...f,
-      minPrice: f.minPrice===min && f.maxPrice===max ? "" : min,
-      maxPrice: f.minPrice===min && f.maxPrice===max ? "" : max,
-    }));
+  // Derive price spread from results
+  const priceStats = useMemo(() => {
+    const base = getProducts({ q: filters.q, category: filters.category, limit: 999 });
+    const prices = base.products.map(p=>p.price);
+    if (!prices.length) return null;
+    const min = Math.min(...prices), max = Math.max(...prices);
+    // Build smart price buckets from actual data
+    const range = max - min;
+    const buckets = [];
+    if (min < 50)   buckets.push({ label:"Under $50",   min:"", max:"50" });
+    if (range > 100) buckets.push({ label:"$50–$200",   min:"50",  max:"200" });
+    if (max > 200)  buckets.push({ label:"$200–$500",   min:"200", max:"500" });
+    if (max > 500)  buckets.push({ label:"$500–$1,000", min:"500", max:"1000" });
+    if (max > 1000) buckets.push({ label:"$1,000–$2,500",min:"1000",max:"2500" });
+    if (max > 2500) buckets.push({ label:"Over $2,500", min:"2500",max:"" });
+    return { min, max, buckets };
+  }, [filters.q, filters.category]);
 
-  const localActiveCount = [local.category, local.brand, local.minPrice||local.maxPrice, local.minRating].filter(Boolean).length;
+  const localActiveCount = [local.brand, local.minPrice||local.maxPrice, local.minRating].filter(Boolean).length;
 
   const onHandleTouchStart = (e) => { dragStartY.current = e.touches[0].clientY; };
-  const onHandleTouchMove = (e) => {
-    if (e.touches[0].clientY - dragStartY.current > 90) dismiss();
-  };
+  const onHandleTouchMove  = (e) => { if (e.touches[0].clientY - dragStartY.current > 80) dismiss(); };
 
   return (
     <>
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 bg-black/50 z-[80] lg:hidden transition-opacity duration-270",
+          "fixed inset-0 bg-black/50 z-[80] lg:hidden transition-opacity duration-320",
           closing ? "opacity-0" : "opacity-100"
         )}
         onClick={dismiss}
       />
 
-      {/* Sheet */}
-      <div className={cn(
-        "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col max-h-[82vh]",
-        closing ? "slide-down-sheet" : "slide-up-sheet"
-      )}>
+      {/* Sheet — capped so the toolbar above stays visible (~72vh keeps ~2 rows of header visible) */}
+      <div
+        ref={sheetRef}
+        className={cn(
+          "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col",
+          "max-h-[72vh]",
+          closing ? "slide-down-sheet" : "slide-up-sheet"
+        )}
+      >
         {/* Drag pill */}
         <div
-          className="flex justify-center pt-3 pb-1 shrink-0 cursor-grab"
+          className="flex justify-center pt-3 pb-1 shrink-0 touch-none"
           onTouchStart={onHandleTouchStart}
           onTouchMove={onHandleTouchMove}
         >
-          <div className="w-10 h-1 bg-gray-300 rounded-full"/>
+          <div className="w-12 h-1.5 bg-gray-200 rounded-full"/>
         </div>
 
-        {/* Header */}
+        {/* Sheet header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-gray-900">Filters</span>
-            {localActiveCount > 0 && <span className="badge badge-blue">{localActiveCount}</span>}
+            <span className="font-bold text-base text-gray-900">Refine Results</span>
+            {localActiveCount > 0 && (
+              <span className="text-xs font-bold text-white bg-brand-600 px-2 py-0.5 rounded-full">{localActiveCount}</span>
+            )}
           </div>
           <div className="flex items-center gap-3">
             {localActiveCount > 0 && (
-              <button onClick={clearAll} className="text-sm text-red-500 font-medium">Clear all</button>
+              <button onClick={clearAll} className="text-sm text-red-500 font-medium hover:text-red-700">Reset</button>
             )}
-            <button onClick={dismiss} className="p-1.5 rounded-xl hover:bg-gray-100"><X size={18}/></button>
+            <button onClick={dismiss} className="p-1.5 rounded-xl hover:bg-gray-100 transition"><X size={18}/></button>
           </div>
         </div>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-5 py-2 divide-y divide-gray-100">
+        {/* Scrollable filter body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-1 divide-y divide-gray-100">
 
-          {/* Category */}
-          <SheetSection title="Category">
+          {/* Sort (inline in sheet on mobile) */}
+          <SheetSection title="Sort by" defaultOpen>
             <div className="grid grid-cols-2 gap-2">
-              {CATEGORIES.map(c => (
-                <SheetChip key={c.id} active={local.category===c.id} onClick={() => toggleLocal("category", c.id)}>
-                  <span className="mr-1">{c.icon}</span>{c.label}
+              {SORT_OPTIONS.map(o => (
+                <SheetChip key={o.value}
+                  active={filters.sort===o.value}
+                  onClick={() => { onChange({...filters,...local,sort:o.value}); dismiss(); }}>
+                  {o.label}
                 </SheetChip>
               ))}
             </div>
           </SheetSection>
 
-          {/* Price */}
-          <SheetSection title="Price Range">
-            <div className="grid grid-cols-2 gap-2 mb-3">
-              {PRICE_RANGES.map(r => (
-                <SheetChip key={r.label}
-                  active={local.minPrice===r.min && local.maxPrice===r.max}
-                  onClick={() => togglePrice(r.min, r.max)}>
-                  {r.label}
-                </SheetChip>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <input type="number" placeholder="Min $" value={local.minPrice}
-                onChange={e => setLocal(f=>({...f,minPrice:e.target.value}))}
-                className="input text-sm py-2 h-9"/>
-              <input type="number" placeholder="Max $" value={local.maxPrice}
-                onChange={e => setLocal(f=>({...f,maxPrice:e.target.value}))}
-                className="input text-sm py-2 h-9"/>
-            </div>
-          </SheetSection>
+          {/* Price — only buckets that exist in results */}
+          {priceStats && (
+            <SheetSection title={`Price  ·  $${Math.round(priceStats.min).toLocaleString()} – $${Math.round(priceStats.max).toLocaleString()}`}>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {priceStats.buckets.map(r => (
+                  <SheetChip key={r.label}
+                    active={local.minPrice===r.min && local.maxPrice===r.max}
+                    onClick={() => togglePrice(r.min, r.max)}>
+                    {r.label}
+                  </SheetChip>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input type="number" placeholder={`Min $${Math.round(priceStats.min)}`}
+                  value={local.minPrice}
+                  onChange={e => setLocal(f=>({...f,minPrice:e.target.value}))}
+                  className="input text-sm py-2 h-9"/>
+                <input type="number" placeholder={`Max $${Math.round(priceStats.max)}`}
+                  value={local.maxPrice}
+                  onChange={e => setLocal(f=>({...f,maxPrice:e.target.value}))}
+                  className="input text-sm py-2 h-9"/>
+              </div>
+            </SheetSection>
+          )}
 
-          {/* Brand */}
-          <SheetSection title="Brand">
-            <div className="grid grid-cols-3 gap-2">
-              {TOP_BRANDS.map(b => (
-                <SheetChip key={b} active={local.brand===b} onClick={() => toggleLocal("brand", b)}>{b}</SheetChip>
-              ))}
-            </div>
-          </SheetSection>
+          {/* Brand — only brands present in results, with counts */}
+          {resultBrands.length > 0 && (
+            <SheetSection title="Brand">
+              <div className="grid grid-cols-3 gap-2">
+                {resultBrands.map(({ brand, count }) => (
+                  <SheetChip key={brand} active={local.brand===brand} onClick={() => toggleLocal("brand", brand)}>
+                    <span className="block truncate">{brand}</span>
+                    <span className={cn("text-[10px] mt-0.5 block", local.brand===brand ? "text-white/70" : "text-gray-400")}>{count} item{count!==1?"s":""}</span>
+                  </SheetChip>
+                ))}
+              </div>
+            </SheetSection>
+          )}
 
-          {/* Rating */}
-          <SheetSection title="Minimum Rating">
-            <div className="flex gap-2 flex-wrap">
-              {[4,3,2].map(r => (
-                <SheetChip key={r} active={local.minRating===String(r)} onClick={() => toggleLocal("minRating", String(r))}>
-                  {"★".repeat(r)}{"☆".repeat(5-r)} & up
-                </SheetChip>
-              ))}
+          {/* Customer Rating */}
+          <SheetSection title="Customer Rating">
+            <div className="space-y-2">
+              {[4,3,2].map(r => {
+                const label = ["Excellent","Good","Average"][4-r-1] || "";
+                return (
+                  <button key={r}
+                    onClick={() => toggleLocal("minRating", String(r))}
+                    className={cn(
+                      "w-full flex items-center justify-between px-4 py-3 rounded-2xl border-2 transition",
+                      local.minRating===String(r)
+                        ? "border-brand-600 bg-brand-50"
+                        : "border-gray-100 bg-gray-50 hover:border-brand-300"
+                    )}>
+                    <div className="flex items-center gap-2">
+                      <div className="flex">
+                        {[1,2,3,4,5].map(s=>(
+                          <svg key={s} className={cn("w-4 h-4", s<=r?"text-amber-400":"text-gray-300")} fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                          </svg>
+                        ))}
+                      </div>
+                      <span className={cn("text-sm font-semibold", local.minRating===String(r)?"text-brand-700":"text-gray-700")}>& up</span>
+                      <span className="text-xs text-gray-400">{label}</span>
+                    </div>
+                    <div className={cn(
+                      "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition",
+                      local.minRating===String(r) ? "border-brand-600 bg-brand-600" : "border-gray-300"
+                    )}>
+                      {local.minRating===String(r) && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </SheetSection>
         </div>
 
-        {/* Apply */}
-        <div className="px-5 py-4 border-t border-gray-100 shrink-0">
-          <button onClick={apply} className="btn-primary w-full justify-center py-3 text-base font-bold">
-            {localActiveCount > 0 ? `Apply ${localActiveCount} Filter${localActiveCount>1?"s":""}` : "View All Results"}
+        {/* Apply footer */}
+        <div className="px-5 py-4 border-t border-gray-100 shrink-0 bg-white">
+          <button onClick={apply}
+            className="w-full py-3.5 rounded-2xl text-base font-bold bg-brand-600 hover:bg-brand-700 text-white transition flex items-center justify-center gap-2">
+            {localActiveCount > 0 ? `Show Results · ${localActiveCount} filter${localActiveCount>1?"s":""}` : "Show All Results"}
           </button>
         </div>
       </div>
@@ -478,14 +546,14 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
   );
 }
 
-/* ── Small shared components ───────────────────────────────────────────────── */
-function SheetSection({ title, children }) {
-  const [open, setOpen] = useState(true);
+function SheetSection({ title, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen !== false ? true : true);
   return (
     <div className="py-4">
-      <button onClick={() => setOpen(v=>!v)} className="w-full flex items-center justify-between mb-3">
-        <span className="font-semibold text-sm text-gray-900">{title}</span>
-        <ChevronDown size={16} className={cn("text-gray-400 transition-transform duration-200", open && "rotate-180")}/>
+      <button onClick={() => setOpen(v=>!v)}
+        className="w-full flex items-center justify-between mb-3 group">
+        <span className="font-semibold text-sm text-gray-900 group-hover:text-brand-600 transition">{title}</span>
+        <ChevronDown size={16} className={cn("text-gray-400 transition-transform duration-200 shrink-0", open && "rotate-180")}/>
       </button>
       {open && children}
     </div>
@@ -496,13 +564,16 @@ function SheetChip({ active, onClick, children }) {
   return (
     <button onClick={onClick}
       className={cn(
-        "px-3 py-2 rounded-xl text-xs font-medium border transition text-left",
-        active ? "bg-brand-600 text-white border-brand-600" : "bg-white text-gray-700 border-gray-200 hover:border-brand-400"
+        "px-3 py-2.5 rounded-xl text-xs font-medium border-2 transition text-left leading-tight",
+        active
+          ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+          : "bg-white text-gray-700 border-gray-150 hover:border-brand-400 hover:bg-brand-50"
       )}>
       {children}
     </button>
   );
 }
+
 
 function SuggestionRow({ label, icon, onClick, highlight }) {
   const parts = highlight
