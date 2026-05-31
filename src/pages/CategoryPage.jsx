@@ -1,7 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { Grid3X3, List, SlidersHorizontal, X, ChevronDown } from "lucide-react";
-import { CATEGORIES, getProducts } from "../data/products";
+// import { CATEGORIES, getProducts } from "../data/products";
 import ProductCard from "../components/common/ProductCard";
 import SearchFilters from "../components/search/SearchFilters";
 import Pagination from "../components/common/Pagination";
