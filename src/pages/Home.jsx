@@ -5,7 +5,7 @@ import HeroSlider from "../components/home/HeroSlider";
 import CategoryGrid from "../components/home/CategoryGrid";
 import ProductRow from "../components/home/ProductRow";
 import ProductCard from "../components/common/ProductCard";
-import { getByCategory, getTopDeals, getFeaturedProducts, ALL_PRODUCTS, CATEGORIES } from "../data/products";
+// import { getByCategory, getTopDeals, getFeaturedProducts, ALL_PRODUCTS, CATEGORIES } from "../data/products";
 import { formatPrice, getDiscount } from "../utils";
 
 export default function Home() {
