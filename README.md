@@ -1,6 +1,6 @@
-# Cictehro — Premium Electronics Marketplace v2.0
+# Cictehro — Marketplace v2.0
 
-A complete, production-ready electronics e-commerce platform. 458+ products, 19 pages, fully functional.
+A complete, e-commerce platform. 458+ products, 19 pages, fully functional.
 
 ## Quick Start
 
