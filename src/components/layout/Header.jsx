@@ -11,7 +11,6 @@ import { useAuth } from "../../context/AuthContext";
 import { getSuggestions, CATEGORIES } from "../../data/products";
 import { debounce, cn } from "../../utils";
 
-// Map category id → lucide icon component
 const CAT_ICONS = {
   smartphones: Smartphone, laptops: Laptop, audio: Headphones,
   tablets: Tablet, tvs: Tv, monitors: Monitor, cameras: Camera,
@@ -19,19 +18,18 @@ const CAT_ICONS = {
   accessories: Plug, networking: Wifi,
 };
 
-// Body scroll lock helpers
 function lockScroll()   { document.body.style.overflow = "hidden"; }
 function unlockScroll() { document.body.style.overflow = ""; }
 
 export default function Header() {
   const { count, setOpen: setCartOpen } = useCart();
-  const { user, signOut, wishlist } = useAuth();
+  const { user, profile, signOut, wishlist } = useAuth();
+  const displayName = profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
-  // Close menu on route change
   useEffect(() => { setMenuOpen(false); setUserOpen(false); }, [location]);
 
   useEffect(() => {
@@ -67,27 +65,22 @@ export default function Header() {
       <header className={cn("sticky top-0 z-50 bg-brand-600 text-white transition-shadow duration-200", scrolled && "shadow-2xl")}>
         <div className="container-x py-3">
           <div className="flex items-center gap-2 lg:gap-4">
-            {/* Hamburger */}
             <button onClick={openMenu} className="p-2 -ml-1 rounded-lg hover:bg-brand-700 transition" aria-label="Open menu">
               <Menu size={22}/>
             </button>
 
-            {/* Logo */}
             <Link to="/" className="shrink-0 flex items-center gap-0.5">
               <div className="bg-amber-400 text-brand-900 font-black text-xl px-2 py-0.5 rounded-lg leading-tight tracking-tight">C</div>
               <span className="font-bold text-xl tracking-tight hidden sm:block">ictehro</span>
             </Link>
 
-            {/* Delivery (desktop) */}
             <Link to="/track" className="hidden lg:flex flex-col items-start shrink-0 hover:text-amber-300 transition">
               <span className="text-[10px] text-brand-200 flex items-center gap-1"><MapPin size={10}/> Deliver to</span>
               <span className="text-xs font-bold">Kenya</span>
             </Link>
 
-            {/* Search */}
             <SearchBar className="flex-1 min-w-0"/>
 
-            {/* Right icons */}
             <div className="flex items-center gap-0.5 shrink-0">
               <Link to="/wishlist" className="relative p-2 hover:bg-brand-700 rounded-lg transition hidden sm:flex" aria-label="Wishlist">
                 <Heart size={22}/>
@@ -103,14 +96,14 @@ export default function Header() {
                   <User size={22}/>
                   <div className="hidden lg:block text-left leading-none ml-0.5">
                     <div className="text-[10px] text-brand-200">{user ? "Hello," : "Sign in"}</div>
-                    <div className="text-xs font-semibold">{user ? user.name.split(" ")[0] : "Account"}</div>
+                    <div className="text-xs font-semibold">{user ? displayName.split(" ")[0] : "Account"}</div>
                   </div>
                   <ChevronDown size={13} className="hidden lg:block opacity-60"/>
                 </button>
                 {userOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)}/>
-                    <UserDropdown user={user} signOut={signOut} close={() => setUserOpen(false)}/>
+                    <UserDropdown user={user} displayName={displayName} signOut={signOut} close={() => setUserOpen(false)}/>
                   </>
                 )}
               </div>
@@ -118,7 +111,6 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Category nav bar */}
         <nav className="bg-brand-700 border-t border-brand-500/40">
           <div className="container-x flex items-center gap-0.5 overflow-x-auto no-scrollbar py-1">
             {CATEGORIES.map(c => {
@@ -139,10 +131,10 @@ export default function Header() {
         </nav>
       </header>
 
-      {/* Side menu — rendered at root level so overlay covers everything */}
       {menuOpen && (
         <SideMenu
           user={user}
+          displayName={displayName}
           signOut={signOut}
           close={() => { setMenuOpen(false); unlockScroll(); }}
         />
@@ -151,7 +143,6 @@ export default function Header() {
   );
 }
 
-/* ── Badge ───────────────────────────────────────────────────────────────── */
 function Badge({ n }) {
   return (
     <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-0.5 bg-amber-400 text-brand-900 text-[10px] font-black rounded-full flex items-center justify-center leading-none">
@@ -160,7 +151,6 @@ function Badge({ n }) {
   );
 }
 
-/* ── Header search bar ───────────────────────────────────────────────────── */
 function SearchBar({ className }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -238,8 +228,7 @@ function SearchBar({ className }) {
   );
 }
 
-/* ── User dropdown ───────────────────────────────────────────────────────── */
-function UserDropdown({ user, signOut, close }) {
+function UserDropdown({ user, displayName, signOut, close }) {
   const navigate = useNavigate();
   const go = (path) => { navigate(path); close(); };
   return (
@@ -248,10 +237,10 @@ function UserDropdown({ user, signOut, close }) {
         <>
           <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center font-bold text-brand-700 text-lg shrink-0">
-              {user.name[0]}
+              {displayName[0]}
             </div>
             <div className="min-w-0">
-              <p className="font-semibold text-sm leading-tight truncate">{user.name}</p>
+              <p className="font-semibold text-sm leading-tight truncate">{displayName}</p>
               <p className="text-xs text-gray-500 truncate">{user.email}</p>
             </div>
           </div>
@@ -291,12 +280,10 @@ function UserDropdown({ user, signOut, close }) {
   );
 }
 
-/* ── Side menu with body-scroll-lock + smooth close ─────────────────────── */
-function SideMenu({ user, signOut, close }) {
+function SideMenu({ user, displayName, signOut, close }) {
   const navigate = useNavigate();
   const [closing, setClosing] = useState(false);
 
-  // Restore scroll on unmount in case component is destroyed before dismiss finishes
   useEffect(() => () => unlockScroll(), []);
 
   const dismiss = useCallback(() => {
@@ -325,7 +312,6 @@ function SideMenu({ user, signOut, close }) {
 
   return (
     <>
-      {/* Backdrop — fades out with closing state */}
       <div
         className={cn(
           "fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-opacity duration-280",
@@ -335,7 +321,6 @@ function SideMenu({ user, signOut, close }) {
         aria-hidden="true"
       />
 
-      {/* Drawer */}
       <aside
         className={cn(
           "fixed top-0 left-0 h-full w-[308px] bg-white z-[101] flex flex-col shadow-2xl overflow-hidden",
@@ -343,7 +328,6 @@ function SideMenu({ user, signOut, close }) {
         )}
         aria-label="Navigation menu"
       >
-        {/* Header */}
         <div className="bg-brand-700 px-5 py-4 text-white flex items-center justify-between shrink-0">
           <div>
             <div className="font-black text-2xl tracking-tight leading-none">Cictehro</div>
@@ -354,14 +338,13 @@ function SideMenu({ user, signOut, close }) {
           </button>
         </div>
 
-        {/* User section */}
         {user ? (
           <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3 shrink-0 bg-gray-50">
             <div className="w-11 h-11 rounded-full bg-brand-600 flex items-center justify-center font-bold text-white text-xl shrink-0">
-              {user.name[0]}
+              {displayName[0]}
             </div>
             <div className="min-w-0">
-              <p className="font-semibold text-gray-900 truncate">{user.name}</p>
+              <p className="font-semibold text-gray-900 truncate">{displayName}</p>
               <p className="text-xs text-gray-500 truncate">{user.email}</p>
             </div>
           </div>
@@ -372,9 +355,7 @@ function SideMenu({ user, signOut, close }) {
           </div>
         )}
 
-        {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto scrollbar-thin">
-          {/* Categories */}
           <div className="py-2 border-b border-gray-100">
             <p className="px-5 py-2 text-[10px] text-gray-400 uppercase tracking-widest font-bold">Shop by Category</p>
             {CATEGORIES.map(c => (
@@ -389,7 +370,6 @@ function SideMenu({ user, signOut, close }) {
             ))}
           </div>
 
-          {/* Account & quick links */}
           <div className="py-2 border-b border-gray-100">
             <p className="px-5 py-2 text-[10px] text-gray-400 uppercase tracking-widest font-bold">Account & More</p>
             {menuLinks
@@ -404,7 +384,6 @@ function SideMenu({ user, signOut, close }) {
           </div>
         </div>
 
-        {/* Sign out */}
         {user && (
           <div className="border-t border-gray-100 shrink-0">
             <button onClick={() => { signOut(); dismiss(); }}
