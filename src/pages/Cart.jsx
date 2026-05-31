@@ -3,7 +3,7 @@ import { Trash2, Minus, Plus, ShoppingBag, ChevronRight, Truck, Tag, ArrowLeft, 
 import { useCart } from "../context/CartContext";
 import ProductRow from "../components/home/ProductRow";
 import { formatPrice, getDiscount } from "../utils";
-import { getTopDeals } from "../data/products";
+// import { getTopDeals } from "../data/products";
 import { useMemo } from "react";
 
 export default function Cart() {
