@@ -41,14 +41,6 @@ export default function SignIn() {
           <p className="text-brand-200 text-sm">Sign in to your account to continue</p>
         </div>
 
-        {/* Demo hint */}
-        <div className="bg-amber-400/20 border border-amber-400/40 rounded-2xl p-3 mb-4 flex items-start gap-2">
-          <Zap size={16} className="text-amber-300 shrink-0 mt-0.5" />
-          <p className="text-amber-200 text-xs leading-relaxed">
-            <strong>Demo:</strong> Use <code className="bg-amber-400/20 px-1 rounded">alex@demo.com</code> / <code className="bg-amber-400/20 px-1 rounded">Demo1234</code> to sign in instantly.
-          </p>
-        </div>
-
         <div className="bg-white rounded-3xl shadow-2xl p-8">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-2xl p-3 mb-5 flex items-center gap-2">
