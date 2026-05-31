@@ -16,7 +16,8 @@ export default function Account() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("profile");
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: user?.name||"", email: user?.email||"", phone: user?.phone||"" });
+  const displayName = user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
+  const [form, setForm] = useState({ name: displayName, email: user?.email||"", phone: user?.phone||"" });
   const [saved, setSaved] = useState(false);
 
   if (!user) return (
@@ -41,10 +42,10 @@ export default function Account() {
       <div className="container-x py-8">
         <div className="flex items-center gap-4 mb-8">
           <div className="w-16 h-16 rounded-2xl bg-brand-100 flex items-center justify-center font-display font-black text-brand-700 text-3xl">
-            {user.name[0]}
+            {displayName[0]}
           </div>
           <div>
-            <h1 className="font-display font-bold text-2xl text-gray-900">{user.name}</h1>
+            <h1 className="font-display font-bold text-2xl text-gray-900">{displayName}</h1>
             <p className="text-gray-500 text-sm">{user.email}</p>
           </div>
         </div>
