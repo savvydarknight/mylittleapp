@@ -6,7 +6,7 @@ import ProductCard from "../components/common/ProductCard";
 import Pagination from "../components/common/Pagination";
 import Shimmer from "../components/common/Shimmer";
 import StarRating from "../components/common/StarRating";
-import { getProducts, getSuggestions, CATEGORIES } from "../data/products";
+// import { getProducts, getSuggestions, CATEGORIES } from "../data/products";
 import { formatPrice, cn, debounce, storage } from "../utils";
 
 const SORT_OPTIONS = [
