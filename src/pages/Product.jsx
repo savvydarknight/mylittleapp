@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import ProductRow from "../components/home/ProductRow";
 import StarRating from "../components/common/StarRating";
 import Shimmer from "../components/common/Shimmer";
-import { getProductBySlug, getRelated } from "../data/products";
+//import { getProductBySlug, getRelated } from "../data/products";
 import { formatPrice, getStockStatus, getDiscount, shareProduct, addRecentlyViewed, cn } from "../utils";
 
 export default function Product() {
