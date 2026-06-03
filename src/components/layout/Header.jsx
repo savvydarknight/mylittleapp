@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
-import { getSuggestions, CATEGORIES } from "../../data/products";
 import { debounce, cn } from "../../utils";
 
 const CAT_ICONS = {
