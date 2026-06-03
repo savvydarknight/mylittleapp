@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X, ChevronDown, ChevronUp } from "lucide-react";
-import { CATEGORIES, BRANDS } from "../../data/products";
+//import { CATEGORIES, BRANDS } from "../../data/products";
 import { cn, formatPrice } from "../../utils";
 
 const PRICE_RANGES = [
