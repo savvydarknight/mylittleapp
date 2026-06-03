@@ -1,16 +1,23 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { HERO_SLIDES } from "../../data/products";
+import { getHeroSlides } from "../../lib/supabase-queries";
 import { cn } from "../../utils";
 
 export default function HeroSlider() {
-  const slides = HERO_SLIDES;
-  const extended = [slides.at(-1), ...slides, slides[0]];
+  const [slides, setSlides] = useState([]);
   const [idx, setIdx] = useState(1);
   const [animated, setAnimated] = useState(true);
   const timerRef = useRef(null);
   const touchStartX = useRef(0);
+
+  useEffect(() => {
+    getHeroSlides().then(setSlides).catch(console.error);
+  }, []);
+
+  if (!slides.length) return null;
+
+  const extended = [slides.at(-1), ...slides, slides[0]];
 
   const jump = useCallback((n) => { setAnimated(true); setIdx(n); }, []);
   const next = useCallback(() => jump(idx + 1), [idx, jump]);
