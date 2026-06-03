@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { ALL_PRODUCTS } from "../data/products";
+//import { ALL_PRODUCTS } from "../data/products";
 import ProductCard from "../components/common/ProductCard";
 
 export default function Wishlist() {
