@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Zap, Clock, TrendingDown } from "lucide-react";
-import { getTopDeals } from "../data/products";
+//import { getTopDeals } from "../data/products";
 import ProductCard from "../components/common/ProductCard";
 import { formatPrice, getDiscount } from "../utils";
 
