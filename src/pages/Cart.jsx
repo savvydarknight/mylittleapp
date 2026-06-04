@@ -3,13 +3,17 @@ import { Trash2, Minus, Plus, ShoppingBag, ChevronRight, Truck, Tag, ArrowLeft, 
 import { useCart } from "../context/CartContext";
 import ProductRow from "../components/home/ProductRow";
 import { formatPrice, getDiscount } from "../utils";
-// import { getTopDeals } from "../data/products";
-import { useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { getTopDeals } from \"../lib/supabase-queries\";
 
 export default function Cart() {
   const { items, remove, updateQty, subtotal, total, shipping, count, savings, clear } = useCart();
   const navigate = useNavigate();
-  const suggestions = useMemo(() => getTopDeals(8), []);
+  const [suggestions, setSuggestions] = useState([]);
+
+  useEffect(() => {
+  getTopDeals(8).then(setSuggestions).catch(console.error);
+}, []);
 
   if (!items.length) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
