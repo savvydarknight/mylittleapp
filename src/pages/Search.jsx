@@ -6,28 +6,30 @@ import ProductCard from "../components/common/ProductCard";
 import Pagination from "../components/common/Pagination";
 import Shimmer from "../components/common/Shimmer";
 import StarRating from "../components/common/StarRating";
-// import { getProducts, getSuggestions, CATEGORIES } from "../data/products";
+import { useProducts } from "../hooks/useProducts";
+import { getSuggestions, searchProducts } from "../lib/supabase-queries";
 import { formatPrice, cn, debounce, storage } from "../utils";
 
 const SORT_OPTIONS = [
-  { value:"relevance",  label:"Relevance" },
-  { value:"popular",    label:"Most Popular" },
-  { value:"rating",     label:"Top Rated" },
-  { value:"price_asc",  label:"Price: Low → High" },
-  { value:"price_desc", label:"Price: High → Low" },
-  { value:"newest",     label:"Newest First" },
-  { value:"discount",   label:"Biggest Discount" },
+  { value:"relevance",  label:"Relevance"          },
+  { value:"popular",    label:"Most Popular"        },
+  { value:"rating",     label:"Top Rated"           },
+  { value:"price_asc",  label:"Price: Low → High"  },
+  { value:"price_desc", label:"Price: High → Low"  },
+  { value:"newest",     label:"Newest First"        },
+  { value:"discount",   label:"Biggest Discount"   },
 ];
 
 const TRENDING = ["iPhone 16 Pro","Samsung Galaxy S25","Sony WH-1000XM6","MacBook Pro M4","PlayStation 5","AirPods Pro"];
 
 const PRICE_RANGES = [
-  {label:"Under $50",min:"",max:"50"},{label:"$50–$200",min:"50",max:"200"},
-  {label:"$200–$500",min:"200",max:"500"},{label:"$500–$1,000",min:"500",max:"1000"},
-  {label:"$1,000–$2,500",min:"1000",max:"2500"},{label:"Over $2,500",min:"2500",max:""},
+  {label:"Under $50",      min:"",     max:"50"  },
+  {label:"$50–$200",       min:"50",   max:"200" },
+  {label:"$200–$500",      min:"200",  max:"500" },
+  {label:"$500–$1,000",    min:"500",  max:"1000"},
+  {label:"$1,000–$2,500",  min:"1000", max:"2500"},
+  {label:"Over $2,500",    min:"2500", max:""    },
 ];
-
-const TOP_BRANDS = ["Apple","Samsung","Sony","Google","Dell","HP","Lenovo","Asus","Bose","JBL","Razer","LG","Xiaomi","OnePlus","Infinix","Tecno"];
 
 export default function Search() {
   const [sp, setSp] = useSearchParams();
@@ -50,34 +52,41 @@ export default function Search() {
   };
 
   const filters = useMemo(() => ({
-    q:         sp.get("q") || "",
-    category:  sp.get("category") || "",
-    brand:     sp.get("brand") || "",
-    minPrice:  sp.get("minPrice") || "",
-    maxPrice:  sp.get("maxPrice") || "",
+    q:         sp.get("q")         || "",
+    category:  sp.get("category")  || "",
+    brand:     sp.get("brand")     || "",
+    minPrice:  sp.get("minPrice")  || "",
+    maxPrice:  sp.get("maxPrice")  || "",
     minRating: sp.get("minRating") || "",
-    sort:      sp.get("sort") || "relevance",
+    sort:      sp.get("sort")      || "relevance",
     page:      parseInt(sp.get("page") || "1"),
   }), [sp]);
 
-  // Main results — memoized, stable
-  const result = useMemo(() => getProducts({
-    q: filters.q, category: filters.category, brand: filters.brand,
-    minPrice: filters.minPrice, maxPrice: filters.maxPrice,
-    minRating: filters.minRating, sort: filters.sort, page: filters.page, limit: 24,
-  }), [filters]);
+  // Main results via hook
+  const { products, total, totalPages, loading } = useProducts({
+    q:         filters.q,
+    category:  filters.category,
+    brand:     filters.brand,
+    minPrice:  filters.minPrice,
+    maxPrice:  filters.maxPrice,
+    minRating: filters.minRating,
+    sort:      filters.sort,
+    page:      filters.page,
+    limit:     24,
+  });
 
-  // Preview results — run in effect not in render, debounced
-  const updatePreview = useCallback(debounce((q) => {
+  // Preview results — debounced
+  const updatePreview = useCallback(debounce(async (q) => {
     if (q.length < 2) { setPreview([]); return; }
-    const r = getProducts({ q, limit: 4 });
-    setPreview(r.products);
+    const results = await searchProducts(q, 4);
+    setPreview(results);
   }, 250), []);
 
   // Suggestions — debounced
-  const updateSuggestions = useCallback(debounce((q) => {
+  const updateSuggestions = useCallback(debounce(async (q) => {
     if (q.length < 2) { setSuggestions([]); return; }
-    setSuggestions(getSuggestions(q, 5));
+    const results = await getSuggestions(q, 5);
+    setSuggestions(results);
   }, 150), []);
 
   const handleInputChange = (e) => {
@@ -119,8 +128,11 @@ export default function Search() {
 
   const handleFilterChange = useCallback((f) => {
     setFilter({
-      category: f.category, brand: f.brand,
-      minPrice: f.minPrice, maxPrice: f.maxPrice, minRating: f.minRating,
+      category:  f.category,
+      brand:     f.brand,
+      minPrice:  f.minPrice,
+      maxPrice:  f.maxPrice,
+      minRating: f.minRating,
     });
   }, [setFilter]);
 
@@ -131,7 +143,7 @@ export default function Search() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const activeFilterCount = [filters.category, filters.brand, filters.minPrice||filters.maxPrice, filters.minRating].filter(Boolean).length;
+  const activeFilterCount = [filters.category, filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
   const noQuery = !filters.q && !filters.category && !filters.brand;
 
   return (
@@ -231,7 +243,7 @@ export default function Search() {
         {/* Results count + sort + view */}
         <div className="container-x py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm text-gray-600">
-            <strong className="text-gray-900">{result.total.toLocaleString()}</strong>
+            <strong className="text-gray-900">{total.toLocaleString()}</strong>
             {filters.q && <> results for "<span className="font-semibold text-gray-900">{filters.q}</span>"</>}
             {!filters.q && noQuery && " products available"}
             {filters.category && <span className="ml-2 badge badge-blue capitalize">{filters.category.replace(/-/g," ")}</span>}
@@ -289,14 +301,14 @@ export default function Search() {
 
         {/* Desktop sidebar */}
         <aside className="hidden lg:block w-56 shrink-0 sticky top-52 self-start">
-          <SearchFilters filters={filters} onChange={handleFilterChange} resultCount={result.total}/>
+          <SearchFilters filters={filters} onChange={handleFilterChange} resultCount={total}/>
         </aside>
 
         {/* Results grid */}
         <div className="flex-1 min-w-0">
           {noQuery && <EmptySearch onSelect={commitSearch}/>}
 
-          {!noQuery && result.total === 0 && (
+          {!noQuery && !loading && total === 0 && (
             <div className="text-center py-20">
               <p className="text-5xl mb-4">😔</p>
               <h2 className="text-xl font-bold text-gray-800 mb-2">No results found</h2>
@@ -306,18 +318,34 @@ export default function Search() {
             </div>
           )}
 
-          {result.total > 0 && (
-            <div className={cn("gap-3", viewMode==="grid"
-              ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
-              : "flex flex-col")}>
-              {result.products.map(p => <ProductCard key={p.id} product={p} viewMode={viewMode}/>)}
+          {loading && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
+                  <Shimmer className="w-full h-44" />
+                  <div className="p-3 space-y-2">
+                    <Shimmer className="h-3 w-full" />
+                    <Shimmer className="h-3 w-3/4" />
+                    <Shimmer className="h-5 w-1/2" />
+                    <Shimmer className="h-8 w-full" />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
-          <Pagination page={filters.page} totalPages={result.totalPages} onChange={setPage}/>
-          {result.totalPages > 1 && (
+          {!loading && total > 0 && (
+            <div className={cn("gap-3", viewMode==="grid"
+              ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+              : "flex flex-col")}>
+              {products.map(p => <ProductCard key={p.id} product={p} viewMode={viewMode}/>)}
+            </div>
+          )}
+
+          <Pagination page={filters.page} totalPages={totalPages} onChange={setPage}/>
+          {totalPages > 1 && (
             <p className="text-center text-xs text-gray-400 -mt-4 pb-4">
-              Page {filters.page} of {result.totalPages} · {result.total.toLocaleString()} products
+              Page {filters.page} of {totalPages} · {total.toLocaleString()} products
             </p>
           )}
         </div>
@@ -335,13 +363,13 @@ export default function Search() {
   );
 }
 
-/* ── Bottom sheet ──────────────────────────────────────────────────────────── */
+// ── Bottom sheet ──────────────────────────────────────────────────────────────
 function BottomSheetFilters({ filters, onChange, onClose }) {
   const [closing, setClosing] = useState(false);
   const [local, setLocal] = useState({
-    brand: filters.brand,
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
+    brand:     filters.brand,
+    minPrice:  filters.minPrice,
+    maxPrice:  filters.maxPrice,
     minRating: filters.minRating,
   });
   const dragStartY = useRef(0);
@@ -361,32 +389,6 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
     maxPrice: f.minPrice===min && f.maxPrice===max ? "" : max,
   }));
 
-  // Derive brands actually present in current results (smarter filtering)
-  const resultBrands = useMemo(() => {
-    const base = getProducts({ q: filters.q, category: filters.category, limit: 999 });
-    const counts = {};
-    base.products.forEach(p => { counts[p.brand] = (counts[p.brand]||0)+1; });
-    return Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([brand,count])=>({ brand, count }));
-  }, [filters.q, filters.category]);
-
-  // Derive price spread from results
-  const priceStats = useMemo(() => {
-    const base = getProducts({ q: filters.q, category: filters.category, limit: 999 });
-    const prices = base.products.map(p=>p.price);
-    if (!prices.length) return null;
-    const min = Math.min(...prices), max = Math.max(...prices);
-    // Build smart price buckets from actual data
-    const range = max - min;
-    const buckets = [];
-    if (min < 50)   buckets.push({ label:"Under $50",   min:"", max:"50" });
-    if (range > 100) buckets.push({ label:"$50–$200",   min:"50",  max:"200" });
-    if (max > 200)  buckets.push({ label:"$200–$500",   min:"200", max:"500" });
-    if (max > 500)  buckets.push({ label:"$500–$1,000", min:"500", max:"1000" });
-    if (max > 1000) buckets.push({ label:"$1,000–$2,500",min:"1000",max:"2500" });
-    if (max > 2500) buckets.push({ label:"Over $2,500", min:"2500",max:"" });
-    return { min, max, buckets };
-  }, [filters.q, filters.category]);
-
   const localActiveCount = [local.brand, local.minPrice||local.maxPrice, local.minRating].filter(Boolean).length;
 
   const onHandleTouchStart = (e) => { dragStartY.current = e.touches[0].clientY; };
@@ -394,7 +396,6 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
 
   return (
     <>
-      {/* Backdrop */}
       <div
         className={cn(
           "fixed inset-0 bg-black/50 z-[80] lg:hidden transition-opacity duration-320",
@@ -402,13 +403,10 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
         )}
         onClick={dismiss}
       />
-
-      {/* Sheet — capped so the toolbar above stays visible (~72vh keeps ~2 rows of header visible) */}
       <div
         ref={sheetRef}
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col",
-          "max-h-[72vh]",
+          "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col max-h-[72vh]",
           closing ? "slide-down-sheet" : "slide-up-sheet"
         )}
       >
@@ -440,7 +438,7 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
         {/* Scrollable filter body */}
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-1 divide-y divide-gray-100">
 
-          {/* Sort (inline in sheet on mobile) */}
+          {/* Sort */}
           <SheetSection title="Sort by" defaultOpen>
             <div className="grid grid-cols-2 gap-2">
               {SORT_OPTIONS.map(o => (
@@ -453,44 +451,28 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
             </div>
           </SheetSection>
 
-          {/* Price — only buckets that exist in results */}
-          {priceStats && (
-            <SheetSection title={`Price  ·  $${Math.round(priceStats.min).toLocaleString()} – $${Math.round(priceStats.max).toLocaleString()}`}>
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                {priceStats.buckets.map(r => (
-                  <SheetChip key={r.label}
-                    active={local.minPrice===r.min && local.maxPrice===r.max}
-                    onClick={() => togglePrice(r.min, r.max)}>
-                    {r.label}
-                  </SheetChip>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input type="number" placeholder={`Min $${Math.round(priceStats.min)}`}
-                  value={local.minPrice}
-                  onChange={e => setLocal(f=>({...f,minPrice:e.target.value}))}
-                  className="input text-sm py-2 h-9"/>
-                <input type="number" placeholder={`Max $${Math.round(priceStats.max)}`}
-                  value={local.maxPrice}
-                  onChange={e => setLocal(f=>({...f,maxPrice:e.target.value}))}
-                  className="input text-sm py-2 h-9"/>
-              </div>
-            </SheetSection>
-          )}
-
-          {/* Brand — only brands present in results, with counts */}
-          {resultBrands.length > 0 && (
-            <SheetSection title="Brand">
-              <div className="grid grid-cols-3 gap-2">
-                {resultBrands.map(({ brand, count }) => (
-                  <SheetChip key={brand} active={local.brand===brand} onClick={() => toggleLocal("brand", brand)}>
-                    <span className="block truncate">{brand}</span>
-                    <span className={cn("text-[10px] mt-0.5 block", local.brand===brand ? "text-white/70" : "text-gray-400")}>{count} item{count!==1?"s":""}</span>
-                  </SheetChip>
-                ))}
-              </div>
-            </SheetSection>
-          )}
+          {/* Price */}
+          <SheetSection title="Price Range">
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              {PRICE_RANGES.map(r => (
+                <SheetChip key={r.label}
+                  active={local.minPrice===r.min && local.maxPrice===r.max}
+                  onClick={() => togglePrice(r.min, r.max)}>
+                  {r.label}
+                </SheetChip>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input type="number" placeholder="Min $"
+                value={local.minPrice}
+                onChange={e => setLocal(f=>({...f,minPrice:e.target.value}))}
+                className="input text-sm py-2 h-9"/>
+              <input type="number" placeholder="Max $"
+                value={local.maxPrice}
+                onChange={e => setLocal(f=>({...f,maxPrice:e.target.value}))}
+                className="input text-sm py-2 h-9"/>
+            </div>
+          </SheetSection>
 
           {/* Customer Rating */}
           <SheetSection title="Customer Rating">
@@ -546,8 +528,8 @@ function BottomSheetFilters({ filters, onChange, onClose }) {
   );
 }
 
-function SheetSection({ title, children, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen !== false ? true : true);
+function SheetSection({ title, children, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="py-4">
       <button onClick={() => setOpen(v=>!v)}
@@ -573,7 +555,6 @@ function SheetChip({ active, onClick, children }) {
     </button>
   );
 }
-
 
 function SuggestionRow({ label, icon, onClick, highlight }) {
   const parts = highlight
