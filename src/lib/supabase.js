@@ -14,3 +14,8 @@ export const supabase = SUPABASE_URL
   : null;
 
 export const isSupabaseReady = !!supabase;
+
+export const safeSupabase = supabase ?? {
+  from: () => ({ select: () => Promise.resolve({ data: [], error: null, count: 0 }) }),
+  auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
+};
