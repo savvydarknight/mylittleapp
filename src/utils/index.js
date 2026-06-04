@@ -26,9 +26,14 @@ export const getStockStatus = (qty) => {
   return {label:"In stock",color:"text-green-600",bg:"bg-green-50"};
 };
 
+// Handles both Supabase snake_case (original_price) and normalised camelCase (originalPrice)
+export const getOriginalPrice = (p) => p.original_price ?? p.originalPrice ?? null;
+export const getReviewCount   = (p) => p.review_count   ?? p.reviewCount   ?? 0;
+
 export const getDiscount = (p) => {
-  if(!p.originalPrice||p.originalPrice<=p.price) return 0;
-  return Math.round((1-p.price/p.originalPrice)*100);
+  const orig = getOriginalPrice(p);
+  if(!orig || orig <= p.price) return 0;
+  return Math.round((1 - p.price / orig) * 100);
 };
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
