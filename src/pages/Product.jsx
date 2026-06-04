@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import ProductRow from "../components/home/ProductRow";
 import StarRating from "../components/common/StarRating";
 import Shimmer from "../components/common/Shimmer";
-//import { getProductBySlug, getRelated } from "../data/products";
+import { useProduct, useRelated } from "../hooks/useProducts";
 import { formatPrice, getStockStatus, getDiscount, shareProduct, addRecentlyViewed, cn } from "../utils";
 
 export default function Product() {
@@ -19,8 +19,8 @@ export default function Product() {
   const { toggleWishlist, isWishlisted } = useAuth();
   const navigate = useNavigate();
 
-  const product = getProductBySlug(slug);
-  const related = product ? getRelated(product, 10) : [];
+  const { product, loading } = useProduct(slug);
+  const related = useRelated(product, 10);
 
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
@@ -36,6 +36,7 @@ export default function Product() {
     }
   }, [slug]);
 
+  if (loading) return <ProductSkeleton />;
   if (!product) return <NotFound />;
 
   const images = product.images || [];
@@ -45,13 +46,20 @@ export default function Product() {
 
   const handleAdd = () => {
     setAdding(true);
-    add({ id:product.id, title:product.title, price:product.price,
-      originalPrice:product.originalPrice, img:images[0], slug:product.slug, brand:product.brand, qty });
+    add({
+      id: product.id, title: product.title, price: product.price,
+      originalPrice: product.original_price, img: images[0],
+      slug: product.slug, brand: product.brand, qty,
+    });
     setTimeout(() => setAdding(false), 2000);
   };
+
   const handleBuyNow = () => {
-    add({ id:product.id, title:product.title, price:product.price,
-      originalPrice:product.originalPrice, img:images[0], slug:product.slug, brand:product.brand, qty });
+    add({
+      id: product.id, title: product.title, price: product.price,
+      originalPrice: product.original_price, img: images[0],
+      slug: product.slug, brand: product.brand, qty,
+    });
     navigate("/checkout");
   };
 
@@ -72,7 +80,7 @@ export default function Product() {
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
           <div className="grid lg:grid-cols-[480px_1fr] xl:grid-cols-[520px_1fr]">
 
-            {/* ── Image gallery ── */}
+            {/* Image gallery */}
             <div className="p-4 sm:p-5 lg:border-r border-gray-100">
               <ImageGallery
                 images={images}
@@ -83,7 +91,6 @@ export default function Product() {
                 setActiveImg={setActiveImg}
                 onZoom={() => setLightbox(true)}
               />
-              {/* Save + Share row */}
               <div className="flex gap-2 mt-4">
                 <button onClick={() => toggleWishlist(product.id)}
                   className={cn("flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition",
@@ -98,17 +105,15 @@ export default function Product() {
               </div>
             </div>
 
-            {/* ── Details ── */}
+            {/* Details */}
             <div className="p-4 sm:p-6 flex flex-col gap-3 border-t lg:border-t-0">
-              {/* Brand + Title */}
               <div>
                 <span className="text-xs font-bold text-brand-600 uppercase tracking-widest">{product.brand}</span>
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 leading-snug mt-1">{product.title}</h1>
               </div>
 
-              {/* Rating row */}
               <div className="flex items-center gap-3 flex-wrap">
-                <StarRating rating={product.rating} reviews={product.reviewCount} size={14}/>
+                <StarRating rating={product.rating} reviews={product.review_count} size={14}/>
                 <span className="text-gray-300">|</span>
                 <span className="text-xs text-gray-500">SKU: {product.id.toUpperCase()}</span>
                 {product.stock > 0 && product.stock <= 10 && (
@@ -120,16 +125,16 @@ export default function Product() {
               <div className="bg-gray-50 rounded-xl p-3 sm:p-4">
                 <div className="flex items-baseline gap-3 flex-wrap">
                   <span className="font-black text-3xl text-gray-900">{formatPrice(product.price)}</span>
-                  {product.originalPrice && (
+                  {product.original_price && (
                     <>
-                      <span className="text-base text-gray-400 line-through">{formatPrice(product.originalPrice)}</span>
+                      <span className="text-base text-gray-400 line-through">{formatPrice(product.original_price)}</span>
                       <span className="badge-red font-bold text-sm px-2 py-0.5">-{discount}%</span>
                     </>
                   )}
                 </div>
-                {product.originalPrice && (
+                {product.original_price && (
                   <p className="text-xs text-green-600 font-medium mt-1 flex items-center gap-1">
-                    <Check size={11}/> You save {formatPrice(product.originalPrice - product.price)}
+                    <Check size={11}/> You save {formatPrice(product.original_price - product.price)}
                   </p>
                 )}
               </div>
@@ -147,25 +152,25 @@ export default function Product() {
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-medium text-gray-700">Qty:</span>
                   <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden">
-                    <button onClick={() => setQty(q => Math.max(1,q-1))} disabled={qty<=1}
+                    <button onClick={() => setQty(q => Math.max(1, q - 1))} disabled={qty <= 1}
                       className="w-9 h-9 flex items-center justify-center hover:bg-gray-100 disabled:opacity-40 transition">
                       <Minus size={14}/>
                     </button>
                     <span className="w-12 text-center text-sm font-bold border-x border-gray-200 h-9 flex items-center justify-center">{qty}</span>
-                    <button onClick={() => setQty(q => q+1)}
+                    <button onClick={() => setQty(q => q + 1)}
                       className="w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition">
                       <Plus size={14}/>
                     </button>
                   </div>
-                  {qty > 1 && <span className="text-sm text-gray-500">= {formatPrice(product.price*qty)}</span>}
+                  {qty > 1 && <span className="text-sm text-gray-500">= {formatPrice(product.price * qty)}</span>}
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <button onClick={handleAdd} disabled={stock.label==="Out of stock"}
+                  <button onClick={handleAdd} disabled={stock.label === "Out of stock"}
                     className={cn("btn-accent justify-center py-3 text-sm font-bold disabled:opacity-40",
                       adding && "bg-green-500 !text-white")}>
                     {adding ? <><Check size={16}/> Added!</> : <><ShoppingCart size={16}/> Add to Cart</>}
                   </button>
-                  <button onClick={handleBuyNow} disabled={stock.label==="Out of stock"}
+                  <button onClick={handleBuyNow} disabled={stock.label === "Out of stock"}
                     className="btn-primary justify-center py-3 text-sm font-bold disabled:opacity-40">
                     Buy Now
                   </button>
@@ -175,10 +180,10 @@ export default function Product() {
               {/* Trust badges */}
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  {icon:<Truck size={14}/>,text:"Free Shipping",sub:"Orders $50+"},
-                  {icon:<RotateCcw size={14}/>,text:"30-Day Return",sub:"Easy returns"},
-                  {icon:<Shield size={14}/>,text:"Authentic",sub:"Verified seller"},
-                ].map(({icon,text,sub})=>(
+                  { icon:<Truck size={14}/>,     text:"Free Shipping", sub:"Orders $50+" },
+                  { icon:<RotateCcw size={14}/>,  text:"30-Day Return",  sub:"Easy returns" },
+                  { icon:<Shield size={14}/>,     text:"Authentic",      sub:"Verified seller" },
+                ].map(({ icon, text, sub }) => (
                   <div key={text} className="flex flex-col items-center gap-1 text-center p-2.5 bg-gray-50 rounded-xl">
                     <span className="text-brand-600">{icon}</span>
                     <span className="text-xs font-semibold text-gray-800 leading-tight">{text}</span>
@@ -206,24 +211,24 @@ export default function Product() {
           {/* Tabs */}
           <div className="border-t border-gray-100">
             <div className="flex border-b border-gray-100 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-1">
-              {["overview","specs","in-the-box","reviews"].map(t => (
+              {["overview", "specs", "in-the-box", "reviews"].map(t => (
                 <button key={t} onClick={() => setTab(t)}
                   className={cn("px-4 py-3.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition",
-                    tab===t ? "border-brand-600 text-brand-600" : "border-transparent text-gray-500 hover:text-gray-800")}>
-                  {t==="in-the-box" ? "In the Box" : t.charAt(0).toUpperCase()+t.slice(1)}
+                    tab === t ? "border-brand-600 text-brand-600" : "border-transparent text-gray-500 hover:text-gray-800")}>
+                  {t === "in-the-box" ? "In the Box" : t.charAt(0).toUpperCase() + t.slice(1)}
                 </button>
               ))}
             </div>
             <div className="p-4 sm:p-6 max-w-4xl">
-              {tab==="overview" && <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>}
-              {tab==="specs" && (
+              {tab === "overview" && <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>}
+              {tab === "specs" && (
                 product.specs && Object.keys(product.specs).length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <tbody>
-                        {Object.entries(product.specs).map(([k,v]) => (
+                        {Object.entries(product.specs).map(([k, v]) => (
                           <tr key={k} className="border-b border-gray-100 last:border-0">
-                            <td className="py-2.5 pr-6 font-semibold text-gray-500 whitespace-nowrap w-2/5 capitalize text-xs">{k.replace(/_/g," ")}</td>
+                            <td className="py-2.5 pr-6 font-semibold text-gray-500 whitespace-nowrap w-2/5 capitalize text-xs">{k.replace(/_/g, " ")}</td>
                             <td className="py-2.5 text-gray-900">{v}</td>
                           </tr>
                         ))}
@@ -232,17 +237,17 @@ export default function Product() {
                   </div>
                 ) : <p className="text-sm text-gray-500">Specifications not available.</p>
               )}
-              {tab==="in-the-box" && (
+              {tab === "in-the-box" && (
                 <ul className="space-y-2.5 max-w-md">
-                  {(product.inBox||[product.title,"Documentation"]).map((item,i) => (
+                  {(product.in_box || [product.title, "Documentation"]).map((item, i) => (
                     <li key={i} className="flex items-center gap-3 text-sm text-gray-700">
-                      <div className="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0">{i+1}</div>
+                      <div className="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</div>
                       {item}
                     </li>
                   ))}
                 </ul>
               )}
-              {tab==="reviews" && <ReviewsSection product={product}/>}
+              {tab === "reviews" && <ReviewsSection product={product}/>}
             </div>
           </div>
         </div>
@@ -255,7 +260,6 @@ export default function Product() {
         )}
       </div>
 
-      {/* Lightbox / zoom */}
       {lightbox && (
         <Lightbox images={images} startIdx={activeImg} onClose={() => setLightbox(false)}/>
       )}
@@ -263,13 +267,44 @@ export default function Product() {
   );
 }
 
-/* ── Image Gallery with touch swipe ──────────────────────────────────── */
+/* ── Product Skeleton ─────────────────────────────────────────────────────── */
+function ProductSkeleton() {
+  return (
+    <div className="bg-gray-50 min-h-screen">
+      <div className="container-x py-5">
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div className="grid lg:grid-cols-[480px_1fr]">
+            <div className="p-5">
+              <Shimmer className="w-full h-80 rounded-2xl"/>
+              <div className="flex gap-2 mt-3">
+                {Array.from({length:4}).map((_,i)=><Shimmer key={i} className="w-16 h-16 rounded-xl"/>)}
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <Shimmer className="h-4 w-24"/>
+              <Shimmer className="h-8 w-3/4"/>
+              <Shimmer className="h-4 w-40"/>
+              <Shimmer className="h-16 w-full rounded-xl"/>
+              <Shimmer className="h-10 w-full rounded-xl"/>
+              <div className="grid grid-cols-2 gap-3">
+                <Shimmer className="h-12 rounded-xl"/>
+                <Shimmer className="h-12 rounded-xl"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Image Gallery ────────────────────────────────────────────────────────── */
 function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg, onZoom }) {
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
 
-  const prev = () => setActiveImg(i => (i-1+images.length)%images.length);
-  const next = () => setActiveImg(i => (i+1)%images.length);
+  const prev = () => setActiveImg(i => (i - 1 + images.length) % images.length);
+  const next = () => setActiveImg(i => (i + 1) % images.length);
 
   const onTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
@@ -278,14 +313,11 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
   const onTouchEnd = (e) => {
     const dx = touchStartX.current - e.changedTouches[0].clientX;
     const dy = Math.abs(touchStartY.current - e.changedTouches[0].clientY);
-    if (Math.abs(dx) > 40 && Math.abs(dx) > dy) {
-      dx > 0 ? next() : prev();
-    }
+    if (Math.abs(dx) > 40 && Math.abs(dx) > dy) { dx > 0 ? next() : prev(); }
   };
 
   return (
     <div>
-      {/* Main frame */}
       <div
         className="relative bg-gray-50 rounded-2xl overflow-hidden cursor-zoom-in group select-none"
         style={{ aspectRatio:"1/1", maxHeight:460 }}
@@ -304,12 +336,10 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
         {discount > 0 && <span className="absolute top-2 left-2 badge-red font-bold px-2 py-0.5 text-xs">-{discount}%</span>}
         {badge && <span className="absolute top-2 right-2 badge badge-blue px-2 py-0.5 text-xs">{badge}</span>}
 
-        {/* Zoom hint */}
         <div className="absolute bottom-2 right-2 bg-white/80 backdrop-blur-sm p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition shadow-sm pointer-events-none">
           <ZoomIn size={14} className="text-gray-600"/>
         </div>
 
-        {/* Swipe arrows — always visible on mobile, hover on desktop */}
         {images.length > 1 && (
           <>
             <button onClick={e=>{e.stopPropagation();prev();}} aria-label="Previous"
@@ -320,7 +350,6 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
               className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white p-2 rounded-full shadow-md sm:opacity-0 sm:group-hover:opacity-100 transition active:scale-95">
               <ChevronRight size={16} className="text-gray-700"/>
             </button>
-            {/* Dot indicators (mobile) */}
             <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 sm:hidden">
               {images.map((_,i)=>(
                 <div key={i} className={cn("rounded-full transition-all duration-300",
@@ -331,7 +360,6 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
         )}
       </div>
 
-      {/* Thumbnails */}
       {images.length > 1 && (
         <div className="flex gap-2 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
           {images.map((img,i)=>(
@@ -347,38 +375,32 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
   );
 }
 
-/* ── Lightbox with pinch-zoom ─────────────────────────────────────────── */
+/* ── Lightbox ─────────────────────────────────────────────────────────────── */
 function Lightbox({ images, startIdx, onClose }) {
   const [idx, setIdx] = useState(startIdx);
   const [scale, setScale] = useState(1);
   const [pos, setPos] = useState({ x:0, y:0 });
   const [isDragging, setIsDragging] = useState(false);
-
-  // Mouse position for desktop zoom-to-cursor
   const imgRef = useRef(null);
   const dragStart = useRef({ x:0, y:0, px:0, py:0 });
-
-  // Touch
   const touchStart = useRef({ x:0, dist:0 });
 
   const prev = useCallback((e) => { e?.stopPropagation(); resetZoom(); setIdx(i=>(i-1+images.length)%images.length); }, [images.length]);
   const next = useCallback((e) => { e?.stopPropagation(); resetZoom(); setIdx(i=>(i+1)%images.length); }, [images.length]);
   const resetZoom = () => { setScale(1); setPos({x:0,y:0}); };
 
-  // Keyboard nav
   useEffect(() => {
     const fn = (e) => {
       if(e.key==="ArrowRight") next();
       if(e.key==="ArrowLeft") prev();
       if(e.key==="Escape") onClose();
-      if(e.key==="+" || e.key==="=") setScale(s=>Math.min(s*1.3,5));
+      if(e.key==="+"||e.key==="=") setScale(s=>Math.min(s*1.3,5));
       if(e.key==="-") setScale(s=>Math.max(s/1.3,1));
     };
     window.addEventListener("keydown",fn);
     return ()=>window.removeEventListener("keydown",fn);
   }, [next, prev, onClose]);
 
-  // Desktop double-click zoom
   const handleDoubleClick = (e) => {
     if(scale>1) { resetZoom(); return; }
     const rect = imgRef.current?.getBoundingClientRect();
@@ -389,7 +411,6 @@ function Lightbox({ images, startIdx, onClose }) {
     setPos({ x:-ox*1.5, y:-oy*1.5 });
   };
 
-  // Desktop drag while zoomed
   const onMouseDown = (e) => {
     if(scale<=1) return;
     setIsDragging(true);
@@ -401,14 +422,12 @@ function Lightbox({ images, startIdx, onClose }) {
   };
   const onMouseUp = () => setIsDragging(false);
 
-  // Desktop scroll-to-zoom
   const onWheel = (e) => {
     e.preventDefault();
     const delta = e.deltaY < 0 ? 1.15 : 0.88;
     setScale(s => { const ns=Math.min(Math.max(s*delta,1),5); if(ns<=1) setPos({x:0,y:0}); return ns; });
   };
 
-  // Touch swipe + pinch
   const onTouchStart = (e) => {
     if(e.touches.length===1) touchStart.current = { x:e.touches[0].clientX, dist:0 };
     if(e.touches.length===2) {
@@ -436,16 +455,11 @@ function Lightbox({ images, startIdx, onClose }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center"
-      onClick={()=>{if(!isDragging)resetZoom()}}
-    >
-      {/* Close */}
+    <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center"
+      onClick={()=>{if(!isDragging)resetZoom()}}>
       <button onClick={onClose} className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition text-white z-10">
         <X size={20}/>
       </button>
-
-      {/* Counter + zoom hint */}
       <div className="absolute top-4 left-4 flex items-center gap-3 z-10">
         <span className="bg-white/10 text-white text-xs font-medium px-3 py-1.5 rounded-full">{idx+1} / {images.length}</span>
         {scale>1 && (
@@ -454,8 +468,6 @@ function Lightbox({ images, startIdx, onClose }) {
           </button>
         )}
       </div>
-
-      {/* Zoom controls (desktop) */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/50 backdrop-blur-sm px-4 py-2 rounded-full z-10">
         <button onClick={e=>{e.stopPropagation();setScale(s=>Math.max(s/1.3,1));if(scale/1.3<=1)setPos({x:0,y:0});}} className="text-white w-7 h-7 flex items-center justify-center hover:bg-white/20 rounded-full transition text-lg font-bold">−</button>
         <span className="text-white text-xs w-12 text-center">{Math.round(scale*100)}%</span>
@@ -463,8 +475,6 @@ function Lightbox({ images, startIdx, onClose }) {
         <div className="w-px h-4 bg-white/20 mx-1"/>
         <span className="text-white/50 text-xs hidden sm:block">Scroll or pinch to zoom · Double-click to zoom in</span>
       </div>
-
-      {/* Prev / Next */}
       {images.length>1 && (
         <>
           <button onClick={prev} className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/25 p-3 rounded-full transition text-white z-10">
@@ -475,8 +485,6 @@ function Lightbox({ images, startIdx, onClose }) {
           </button>
         </>
       )}
-
-      {/* Image */}
       <div
         className="w-full h-full flex items-center justify-center overflow-hidden"
         onClick={e=>e.stopPropagation()}
@@ -496,16 +504,11 @@ function Lightbox({ images, startIdx, onClose }) {
           alt={`Image ${idx+1}`}
           onDoubleClick={handleDoubleClick}
           className="max-w-full max-h-full object-contain select-none transition-transform duration-150"
-          style={{
-            transform: `scale(${scale}) translate(${pos.x/scale}px, ${pos.y/scale}px)`,
-            willChange: "transform",
-          }}
+          style={{ transform:`scale(${scale}) translate(${pos.x/scale}px, ${pos.y/scale}px)`, willChange:"transform" }}
           draggable={false}
           loading="eager"
         />
       </div>
-
-      {/* Thumbnail strip */}
       {images.length>1 && (
         <div className="absolute bottom-16 left-1/2 -translate-x-1/2 flex gap-2 overflow-x-auto max-w-xs sm:max-w-sm no-scrollbar">
           {images.map((img,i)=>(
@@ -521,7 +524,7 @@ function Lightbox({ images, startIdx, onClose }) {
   );
 }
 
-/* ── Reviews Section ──────────────────────────────────────────────────── */
+/* ── Reviews Section ──────────────────────────────────────────────────────── */
 function ReviewsSection({ product }) {
   const reviews = [
     { user:"James M.", rating:5, date:"2 days ago", text:`Absolutely love this ${product.brand} product. Build quality is exceptional and performance exceeded expectations. Highly recommend.`, verified:true },
@@ -531,12 +534,11 @@ function ReviewsSection({ product }) {
   ];
   return (
     <div className="max-w-2xl">
-      {/* Summary */}
       <div className="flex items-start gap-6 mb-6 p-4 bg-gray-50 rounded-2xl">
         <div className="text-center shrink-0">
           <p className="font-black text-5xl text-gray-900 leading-none">{product.rating}</p>
           <StarRating rating={product.rating} size={14} className="justify-center mt-1"/>
-          <p className="text-xs text-gray-500 mt-1">{product.reviewCount?.toLocaleString()} reviews</p>
+          <p className="text-xs text-gray-500 mt-1">{product.review_count?.toLocaleString()} reviews</p>
         </div>
         <div className="flex-1 space-y-1">
           {[5,4,3,2,1].map(s => {
@@ -554,7 +556,6 @@ function ReviewsSection({ product }) {
           })}
         </div>
       </div>
-      {/* Individual reviews */}
       <div className="space-y-3">
         {reviews.map((r,i)=>(
           <div key={i} className="border border-gray-100 rounded-2xl p-4">
