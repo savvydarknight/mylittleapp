@@ -5,6 +5,7 @@ import HeroSlider from "../components/home/HeroSlider";
 import CategoryGrid from "../components/home/CategoryGrid";
 import ProductRow from "../components/home/ProductRow";
 import ProductCard from "../components/common/ProductCard";
+import { supabase } from "../lib/supabase";
 import {
   getFeaturedProducts,
   getTopDeals,
@@ -14,17 +15,17 @@ import {
 import { formatPrice, getDiscount } from "../utils";
 
 export default function Home() {
-  const [featured,   setFeatured]   = useState([]);
-  const [topDeals,   setTopDeals]   = useState([]);
-  const [phones,     setPhones]     = useState([]);
-  const [laptops,    setLaptops]    = useState([]);
-  const [audio,      setAudio]      = useState([]);
-  const [gaming,     setGaming]     = useState([]);
-  const [wearables,  setWearables]  = useState([]);
-  const [cameras,    setCameras]    = useState([]);
-  const [smarthome,  setSmarthome]  = useState([]);
-  const [newArrivals,setNewArrivals]= useState([]);
-  const [categories, setCategories] = useState([]);
+  const [featured,    setFeatured]    = useState([]);
+  const [topDeals,    setTopDeals]    = useState([]);
+  const [phones,      setPhones]      = useState([]);
+  const [laptops,     setLaptops]     = useState([]);
+  const [audio,       setAudio]       = useState([]);
+  const [gaming,      setGaming]      = useState([]);
+  const [wearables,   setWearables]   = useState([]);
+  const [cameras,     setCameras]     = useState([]);
+  const [smarthome,   setSmarthome]   = useState([]);
+  const [newArrivals, setNewArrivals] = useState([]);
+  const [categories,  setCategories]  = useState([]);
 
   useEffect(() => {
     getFeaturedProducts(12).then(setFeatured).catch(console.error);
@@ -38,79 +39,42 @@ export default function Home() {
     getByCategory("smart-home", 10).then(setSmarthome).catch(console.error);
     getCategories().then(setCategories).catch(console.error);
 
-    // New arrivals — products with badge "New"
-    import("../lib/supabase").then(({ supabase }) => {
-      supabase
-        .from("products")
-        .select("*")
-        .eq("is_active", true)
-        .eq("badge", "New")
-        .limit(12)
-        .then(({ data }) => setNewArrivals(data || []));
-    });
+    supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .eq("badge", "New")
+      .limit(12)
+      .then(({ data }) => setNewArrivals(data || []))
+      .catch(console.error);
   }, []);
 
   return (
     <div className="bg-gray-50">
       <div className="container-x py-4 space-y-10 pb-16">
 
-        {/* Hero */}
         <HeroSlider />
-
-        {/* Categories */}
         <CategoryGrid />
-
-        {/* Flash Deals banner */}
         <FlashDealsBanner deals={topDeals.slice(0, 4)} />
-
-        {/* Featured products */}
         <ProductRow title="Featured Products" products={featured} viewAllLink="/search?sort=popular" />
-
-        {/* Brand spotlights */}
         <BrandSpotlight />
-
-        {/* Top Deals */}
         <ProductRow title="Today's Best Deals" products={topDeals} viewAllLink="/deals" badge="UP TO 70% OFF" />
-
-        {/* Smartphones */}
         <ProductRow title="Smartphones" products={phones} viewAllLink="/category/smartphones" />
 
-        {/* New Arrivals */}
         {newArrivals.length > 0 && (
           <ProductRow title="New Arrivals" products={newArrivals} viewAllLink="/search?sort=newest" badge="NEW" />
         )}
 
-        {/* Promo banners */}
         <PromoBanners />
-
-        {/* Laptops */}
         <ProductRow title="Laptops & Computers" products={laptops} viewAllLink="/category/laptops" />
-
-        {/* Audio */}
         <ProductRow title="Audio & Headphones" products={audio} viewAllLink="/category/audio" />
-
-        {/* Category showcase */}
         <CategoryShowcase categories={categories} />
-
-        {/* Gaming */}
         <ProductRow title="Gaming" products={gaming} viewAllLink="/category/gaming" />
-
-        {/* Wearables */}
         <ProductRow title="Wearables & Smartwatches" products={wearables} viewAllLink="/category/wearables" />
-
-        {/* Cameras */}
         <ProductRow title="Cameras & Photography" products={cameras} viewAllLink="/category/cameras" />
-
-        {/* Smart Home */}
         <ProductRow title="Smart Home" products={smarthome} viewAllLink="/category/smart-home" />
-
-        {/* Why Cictehro */}
         <WhyCictehro />
-
-        {/* Top brands grid */}
         <TopBrands />
-
-        {/* Recently viewed placeholder */}
         <RecentlyViewed />
 
       </div>
@@ -118,7 +82,7 @@ export default function Home() {
   );
 }
 
-// ─── Flash Deals Banner ────────────────────────────────────────────────────
+// ─── Flash Deals Banner ───────────────────────────────────────────────────────
 function FlashDealsBanner({ deals }) {
   if (!deals.length) return null;
   return (
@@ -163,7 +127,7 @@ function FlashDealsBanner({ deals }) {
   );
 }
 
-// ─── Brand Spotlight ──────────────────────────────────────────────────────
+// ─── Brand Spotlight ──────────────────────────────────────────────────────────
 const BRAND_SPOTLIGHTS = [
   { brand:"Apple",   img:"https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80&fit=crop", tag:"Shop Apple",   link:"/search?brand=Apple",   color:"from-gray-800 to-gray-600"   },
   { brand:"Samsung", img:"https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&q=80&fit=crop", tag:"Shop Samsung", link:"/search?brand=Samsung", color:"from-blue-900 to-blue-700"   },
@@ -191,7 +155,7 @@ function BrandSpotlight() {
   );
 }
 
-// ─── Promo Banners ────────────────────────────────────────────────────────
+// ─── Promo Banners ────────────────────────────────────────────────────────────
 function PromoBanners() {
   return (
     <div className="grid md:grid-cols-2 gap-4">
@@ -219,7 +183,7 @@ function PromoBanners() {
   );
 }
 
-// ─── Category Showcase ────────────────────────────────────────────────────
+// ─── Category Showcase ────────────────────────────────────────────────────────
 function CategoryShowcase({ categories }) {
   const cats = categories.slice(0, 6);
   if (!cats.length) return null;
@@ -230,7 +194,7 @@ function CategoryShowcase({ categories }) {
         {cats.map(c => (
           <Link key={c.id} to={`/category/${c.id}`}
             className="card p-5 flex items-center gap-4 hover:border-brand-300 hover:shadow-lg transition group">
-            <div className="text-4xl group-hover:scale-110 transition-transform">{c.icon}</div>
+            {c.icon && <div className="text-4xl group-hover:scale-110 transition-transform">{c.icon}</div>}
             <div>
               <p className="font-semibold text-gray-900 group-hover:text-brand-600 transition">{c.label}</p>
               <p className="text-xs text-gray-500 mt-0.5">{c.description}</p>
@@ -243,7 +207,7 @@ function CategoryShowcase({ categories }) {
   );
 }
 
-// ─── Why Cictehro ─────────────────────────────────────────────────────────
+// ─── Why Cictehro ─────────────────────────────────────────────────────────────
 const WHY = [
   { icon:<Truck size={24}/>,      title:"Free Global Shipping", text:"Free shipping on all orders over $50. Express delivery available in 150+ countries." },
   { icon:<Shield size={24}/>,     title:"Buyer Protection",     text:"Every purchase is protected. Full refund if item not received or not as described."  },
@@ -270,7 +234,7 @@ function WhyCictehro() {
   );
 }
 
-// ─── Top Brands ───────────────────────────────────────────────────────────
+// ─── Top Brands ───────────────────────────────────────────────────────────────
 const TOP_BRANDS = [
   {name:"Apple",   q:"Apple"},   {name:"Samsung", q:"Samsung"}, {name:"Sony",   q:"Sony"},
   {name:"Dell",    q:"Dell"},    {name:"LG",      q:"LG"},      {name:"HP",     q:"HP"},
@@ -294,7 +258,7 @@ function TopBrands() {
   );
 }
 
-// ─── Recently Viewed ──────────────────────────────────────────────────────
+// ─── Recently Viewed ──────────────────────────────────────────────────────────
 function RecentlyViewed() {
   return (
     <section className="text-center py-8 bg-white rounded-2xl border border-gray-100">
