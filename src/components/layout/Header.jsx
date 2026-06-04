@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import { getCategories, getSuggestions } from "../../lib/supabase-queries";
 import { debounce, cn } from "../../utils";
 
 const CAT_ICONS = {
@@ -24,10 +25,15 @@ export default function Header() {
   const { count, setOpen: setCartOpen } = useCart();
   const { user, profile, signOut, wishlist } = useAuth();
   const displayName = profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
+  const [categories, setCategories] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    getCategories().then(setCategories).catch(console.error);
+  }, []);
 
   useEffect(() => { setMenuOpen(false); setUserOpen(false); }, [location]);
 
@@ -78,7 +84,7 @@ export default function Header() {
               <span className="text-xs font-bold">Kenya</span>
             </Link>
 
-            <SearchBar className="flex-1 min-w-0"/>
+            <SearchBar categories={categories} className="flex-1 min-w-0"/>
 
             <div className="flex items-center gap-0.5 shrink-0">
               <Link to="/wishlist" className="relative p-2 hover:bg-brand-700 rounded-lg transition hidden sm:flex" aria-label="Wishlist">
@@ -112,7 +118,7 @@ export default function Header() {
 
         <nav className="bg-brand-700 border-t border-brand-500/40">
           <div className="container-x flex items-center gap-0.5 overflow-x-auto no-scrollbar py-1">
-            {CATEGORIES.map(c => {
+            {categories.map(c => {
               const Icon = CAT_ICONS[c.id];
               return (
                 <Link key={c.id} to={`/category/${c.id}`}
@@ -135,6 +141,7 @@ export default function Header() {
           user={user}
           displayName={displayName}
           signOut={signOut}
+          categories={categories}
           close={() => { setMenuOpen(false); unlockScroll(); }}
         />
       )}
@@ -150,7 +157,7 @@ function Badge({ n }) {
   );
 }
 
-function SearchBar({ className }) {
+function SearchBar({ categories, className }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
@@ -158,10 +165,11 @@ function SearchBar({ className }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  const fetchSuggestions = useCallback(debounce((val) => {
+  const fetchSuggestions = useCallback(debounce(async (val) => {
     if (val.length < 2) { setSuggestions([]); setOpen(false); return; }
-    const r = getSuggestions(val, 8);
-    setSuggestions(r); setOpen(r.length > 0);
+    const results = await getSuggestions(val, 8);
+    setSuggestions(results);
+    setOpen(results.length > 0);
   }, 180), []);
 
   const handleChange = (e) => { setQ(e.target.value); fetchSuggestions(e.target.value); };
@@ -187,7 +195,7 @@ function SearchBar({ className }) {
         <select value={cat} onChange={e => setCat(e.target.value)}
           className="hidden md:block bg-gray-100 border-r border-gray-200 text-gray-700 text-xs px-2 rounded-l-xl outline-none cursor-pointer max-w-[110px]">
           <option value="all">All</option>
-          {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+          {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
         <input value={q} onChange={handleChange} onFocus={() => suggestions.length && setOpen(true)}
           placeholder="Search products, brands…"
@@ -213,7 +221,7 @@ function SearchBar({ className }) {
             <button key={i} onClick={() => go(s)}
               className="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-gray-50 flex items-center gap-2.5 transition">
               <Search size={13} className="text-gray-400 shrink-0"/>
-              <span dangerouslySetInnerHTML={{ __html: s.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")})`, "gi"), "<strong>$1</strong>") }}/>
+              <span dangerouslySetInnerHTML={{ __html: s.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"), "<strong>$1</strong>") }}/>
             </button>
           ))}
           <div className="px-4 pt-2 pb-1 border-t border-gray-100 mt-1">
@@ -244,10 +252,10 @@ function UserDropdown({ user, displayName, signOut, close }) {
             </div>
           </div>
           {[
-            { icon:<Package size={15}/>,  label:"My Orders",    path:"/orders" },
-            { icon:<Heart size={15}/>,    label:"Wishlist",     path:"/wishlist" },
-            { icon:<Settings size={15}/>, label:"Account",      path:"/account" },
-            { icon:<MapPin size={15}/>,   label:"Track Order",  path:"/track" },
+            { icon:<Package size={15}/>,  label:"My Orders",   path:"/orders"   },
+            { icon:<Heart size={15}/>,    label:"Wishlist",    path:"/wishlist"  },
+            { icon:<Settings size={15}/>, label:"Account",     path:"/account"  },
+            { icon:<MapPin size={15}/>,   label:"Track Order", path:"/track"    },
           ].map(({ icon, label, path }) => (
             <button key={path} onClick={() => go(path)}
               className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-3 transition">
@@ -279,7 +287,7 @@ function UserDropdown({ user, displayName, signOut, close }) {
   );
 }
 
-function SideMenu({ user, displayName, signOut, close }) {
+function SideMenu({ user, displayName, signOut, categories, close }) {
   const navigate = useNavigate();
   const [closing, setClosing] = useState(false);
 
@@ -300,13 +308,13 @@ function SideMenu({ user, displayName, signOut, close }) {
   };
 
   const menuLinks = [
-    { icon:<Package size={16}/>, label:"My Orders",    path:"/orders",  guard:true },
-    { icon:<Heart size={16}/>,   label:"Wishlist",     path:"/wishlist", guard:true },
-    { icon:<Settings size={16}/>,label:"Settings",     path:"/account",  guard:true },
-    { icon:<Zap size={16}/>,     label:"Flash Deals",  path:"/deals" },
-    { icon:<MapPin size={16}/>,  label:"Track Order",  path:"/track" },
-    { icon:<Tag size={16}/>,     label:"Sell with Us", path:"/sell" },
-    { icon:<Globe size={16}/>,   label:"Help Center",  path:"/help" },
+    { icon:<Package size={16}/>, label:"My Orders",   path:"/orders",  guard:true },
+    { icon:<Heart size={16}/>,   label:"Wishlist",    path:"/wishlist", guard:true },
+    { icon:<Settings size={16}/>,label:"Settings",    path:"/account",  guard:true },
+    { icon:<Zap size={16}/>,     label:"Flash Deals", path:"/deals"               },
+    { icon:<MapPin size={16}/>,  label:"Track Order", path:"/track"               },
+    { icon:<Tag size={16}/>,     label:"Sell with Us",path:"/sell"                },
+    { icon:<Globe size={16}/>,   label:"Help Center", path:"/help"                },
   ];
 
   return (
@@ -357,7 +365,7 @@ function SideMenu({ user, displayName, signOut, close }) {
         <div className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="py-2 border-b border-gray-100">
             <p className="px-5 py-2 text-[10px] text-gray-400 uppercase tracking-widest font-bold">Shop by Category</p>
-            {CATEGORIES.map(c => (
+            {categories.map(c => (
               <button key={c.id} onClick={() => go(`/category/${c.id}`)}
                 className="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-brand-50 active:bg-brand-100 transition group">
                 <CatIcon id={c.id}/>
