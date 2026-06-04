@@ -1,135 +1,249 @@
-import { useParams, Link } from "react-router-dom";
-import { useState, useMemo } from "react";
-import { Grid3X3, List, SlidersHorizontal, X, ChevronDown } from "lucide-react";
-// import { CATEGORIES, getProducts } from "../data/products";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
+import { SlidersHorizontal, ChevronDown, Grid3X3, List, ChevronRight } from "lucide-react";
 import ProductCard from "../components/common/ProductCard";
 import SearchFilters from "../components/search/SearchFilters";
 import Pagination from "../components/common/Pagination";
+import Shimmer from "../components/common/Shimmer";
+import { useProducts } from "../hooks/useProducts";
+import { getCategories } from "../lib/supabase-queries";
 import { cn } from "../utils";
 
 const SORT_OPTIONS = [
-  {value:"popular",label:"Most Popular"},{value:"rating",label:"Top Rated"},
-  {value:"price_asc",label:"Price: Low → High"},{value:"price_desc",label:"Price: High → Low"},
-  {value:"discount",label:"Biggest Discount"},{value:"newest",label:"Newest"},
+  { value: "relevance",  label: "Featured"           },
+  { value: "popular",    label: "Most Popular"        },
+  { value: "rating",     label: "Top Rated"           },
+  { value: "price_asc",  label: "Price: Low → High"  },
+  { value: "price_desc", label: "Price: High → Low"  },
+  { value: "newest",     label: "Newest First"        },
+  { value: "discount",   label: "Biggest Discount"    },
 ];
 
 export default function CategoryPage() {
-  const { id } = useParams();
-  const cat = CATEGORIES.find(c => c.id === id);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState("popular");
-  const [viewMode, setViewMode] = useState("grid");
+  const { categoryId } = useParams();
+  const [sp, setSp] = useSearchParams();
+
+  const [category, setCategory]     = useState(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({ category:id, brand:"", minPrice:"", maxPrice:"", minRating:"" });
+  const [viewMode, setViewMode]     = useState("grid");
 
-  const result = useMemo(() => getProducts({ ...filters, category:id, sort, page, limit:24 }), [filters, id, sort, page]);
+  const filters = {
+    category:  categoryId,
+    brand:     sp.get("brand")     || "",
+    minPrice:  sp.get("minPrice")  || "",
+    maxPrice:  sp.get("maxPrice")  || "",
+    minRating: sp.get("minRating") || "",
+    sort:      sp.get("sort")      || "relevance",
+    page:      parseInt(sp.get("page") || "1"),
+  };
 
-  const handleFilter = (f) => { setFilters(f); setPage(1); };
+  const { products, total, totalPages, loading } = useProducts({
+    ...filters,
+    limit: 24,
+  });
 
-  if (!cat) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <p className="text-5xl mb-4">📦</p>
-        <h2 className="font-display font-bold text-2xl mb-2">Category not found</h2>
-        <Link to="/" className="btn-primary">Go Home</Link>
-      </div>
-    </div>
-  );
+  useEffect(() => {
+    getCategories()
+      .then(cats => setCategory(cats.find(c => c.id === categoryId) || null))
+      .catch(console.error);
+  }, [categoryId]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [categoryId]);
+
+  const setFilter = useCallback((updates) => {
+    const next = new URLSearchParams(sp);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v) next.set(k, v); else next.delete(k);
+    });
+    next.delete("page");
+    setSp(next, { replace: true });
+  }, [sp, setSp]);
+
+  const handleFilterChange = useCallback((f) => {
+    setFilter({
+      brand:     f.brand,
+      minPrice:  f.minPrice,
+      maxPrice:  f.maxPrice,
+      minRating: f.minRating,
+    });
+  }, [setFilter]);
+
+  const setPage = (p) => {
+    const next = new URLSearchParams(sp);
+    next.set("page", p);
+    setSp(next, { replace: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const activeFilterCount = [filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
 
   return (
     <div className="bg-gray-50 min-h-screen">
+
       {/* Category hero */}
-      <div className="bg-gradient-to-r from-brand-800 to-brand-600 text-white">
-        <div className="container-x py-10 flex items-center gap-6">
-          <div className="text-6xl">{cat.icon}</div>
-          <div>
-            <nav className="text-xs text-brand-300 mb-1 flex items-center gap-1.5">
-              <Link to="/" className="hover:text-white">Home</Link> › <span>{cat.label}</span>
-            </nav>
-            <h1 className="font-display font-black text-3xl">{cat.label}</h1>
-            <p className="text-brand-200 mt-1 text-sm">{cat.description} · <strong>{result.total}</strong> products</p>
+      <div className="bg-gradient-to-r from-brand-800 to-brand-600 text-white py-8">
+        <div className="container-x">
+          <nav className="flex items-center gap-1.5 text-xs text-brand-200 mb-3">
+            <Link to="/" className="hover:text-white transition">Home</Link>
+            <ChevronRight size={11} className="text-brand-300 shrink-0"/>
+            <span className="text-white font-medium">{category?.label || categoryId}</span>
+          </nav>
+          <div className="flex items-center gap-4">
+            {category?.icon && (
+              <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-3xl shrink-0">
+                {category.icon}
+              </div>
+            )}
+            <div>
+              <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
+                {category?.label || categoryId}
+              </h1>
+              {category?.description && (
+                <p className="text-brand-200 text-sm mt-1">{category.description}</p>
+              )}
+              {!loading && (
+                <p className="text-brand-300 text-xs mt-1">
+                  {total.toLocaleString()} products available
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div className="bg-white border-b border-gray-100 sticky top-[var(--header-h,120px)] z-30">
-        <div className="container-x py-3 flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-sm text-gray-600"><strong>{result.total.toLocaleString()}</strong> products found</p>
+      <div className="bg-white border-b border-gray-100 sticky top-[108px] z-30">
+        <div className="container-x py-2.5 flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-sm text-gray-600">
+            {loading
+              ? <Shimmer className="h-4 w-32 inline-block"/>
+              : <><strong className="text-gray-900">{total.toLocaleString()}</strong> products</>
+            }
+          </p>
           <div className="flex items-center gap-2">
             <div className="relative">
-              <select value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}
-                className="input text-sm py-2 pr-8 appearance-none cursor-pointer">
-                {SORT_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+              <select
+                value={filters.sort}
+                onChange={e => setFilter({ sort: e.target.value })}
+                className="input text-sm py-1.5 pr-7 appearance-none cursor-pointer h-9 min-w-[150px]"
+              >
+                {SORT_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </select>
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"/>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"/>
             </div>
             <div className="hidden sm:flex border border-gray-200 rounded-xl overflow-hidden">
-              {["grid","list"].map(m => (
-                <button key={m} onClick={()=>setViewMode(m)} className={cn("p-2 transition", viewMode===m?"bg-brand-600 text-white":"hover:bg-gray-50 text-gray-500")}>
-                  {m==="grid"?<Grid3X3 size={16}/>:<List size={16}/>}
-                </button>
-              ))}
+              <button
+                onClick={() => setViewMode("grid")}
+                className={cn("p-2 transition", viewMode === "grid" ? "bg-brand-600 text-white" : "hover:bg-gray-50 text-gray-500")}>
+                <Grid3X3 size={16}/>
+              </button>
+              <button
+                onClick={() => setViewMode("list")}
+                className={cn("p-2 transition", viewMode === "list" ? "bg-brand-600 text-white" : "hover:bg-gray-50 text-gray-500")}>
+                <List size={16}/>
+              </button>
             </div>
-            <button onClick={()=>setShowFilters(true)} className="lg:hidden btn-secondary text-sm py-2">
-              <SlidersHorizontal size={14}/> Filters
+            <button
+              onClick={() => setShowFilters(v => !v)}
+              className={cn(
+                "lg:hidden flex items-center gap-1.5 text-sm py-1.5 px-3 rounded-xl border font-medium transition",
+                activeFilterCount > 0
+                  ? "bg-brand-600 text-white border-brand-600"
+                  : "border-gray-200 text-gray-700 hover:bg-gray-50"
+              )}>
+              <SlidersHorizontal size={14}/>
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="bg-white text-brand-600 text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="container-x py-6 flex gap-6">
-        <aside className="hidden lg:block w-56 shrink-0 sticky top-40 self-start">
-          <SearchFilters filters={{...filters,category:id}} onChange={handleFilter} resultCount={result.total}/>
-        </aside>
-        {showFilters && (
-          <CategoryFilterSheet
-            filters={{...filters,category:id}}
-            onChange={(f)=>{handleFilter(f);}}
-            onClose={()=>setShowFilters(false)}
+      {/* Layout */}
+      <div className="container-x py-5 flex gap-6">
+
+        {/* Desktop sidebar */}
+        <aside className="hidden lg:block w-56 shrink-0 sticky top-52 self-start">
+          <SearchFilters
+            filters={{ ...filters, category: "" }}
+            onChange={handleFilterChange}
+            resultCount={total}
           />
-        )}
+        </aside>
+
+        {/* Products */}
         <div className="flex-1 min-w-0">
-          <div className={cn("gap-3", viewMode==="grid"?"grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4":"flex flex-col")}>
-            {result.products.map(p=><ProductCard key={p.id} product={p} viewMode={viewMode}/>)}
-          </div>
-          {result.products.length === 0 && (
-            <div className="text-center py-16"><p className="text-4xl mb-3">🔍</p><p className="text-gray-500">No products match your filters.</p></div>
+
+          {/* Mobile filters */}
+          {showFilters && (
+            <div className="lg:hidden mb-4">
+              <SearchFilters
+                filters={{ ...filters, category: "" }}
+                onChange={handleFilterChange}
+                onClose={() => setShowFilters(false)}
+                resultCount={total}
+              />
+            </div>
           )}
-          <Pagination page={page} totalPages={result.totalPages} onChange={(p)=>{setPage(p);window.scrollTo({top:0,behavior:"smooth"});}}/>
+
+          {loading && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
+                  <Shimmer className="w-full h-44"/>
+                  <div className="p-3 space-y-2">
+                    <Shimmer className="h-3 w-full"/>
+                    <Shimmer className="h-3 w-3/4"/>
+                    <Shimmer className="h-5 w-1/2"/>
+                    <Shimmer className="h-8 w-full"/>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && total === 0 && (
+            <div className="text-center py-20">
+              <p className="text-5xl mb-4">😔</p>
+              <h2 className="text-xl font-bold text-gray-800 mb-2">No products found</h2>
+              <p className="text-gray-500 mb-5">Try adjusting or clearing your filters</p>
+              <button
+                onClick={() => handleFilterChange({ brand:"", minPrice:"", maxPrice:"", minRating:"" })}
+                className="btn-secondary">
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          {!loading && total > 0 && (
+            <div className={cn(
+              "gap-3",
+              viewMode === "grid"
+                ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+                : "flex flex-col"
+            )}>
+              {products.map(p => (
+                <ProductCard key={p.id} product={p} viewMode={viewMode}/>
+              ))}
+            </div>
+          )}
+
+          <Pagination page={filters.page} totalPages={totalPages} onChange={setPage}/>
+          {totalPages > 1 && (
+            <p className="text-center text-xs text-gray-400 -mt-4 pb-4">
+              Page {filters.page} of {totalPages} · {total.toLocaleString()} products
+            </p>
+          )}
         </div>
       </div>
     </div>
-  );
-}
-
-// Inline bottom sheet for CategoryPage (same pattern as Search)
-function CategoryFilterSheet({ filters, onChange, onClose }) {
-  const [closing, setClosing] = useState(false);
-  const dismiss = () => { setClosing(true); setTimeout(onClose, 280); };
-  const apply = (f) => { onChange(f); dismiss(); };
-
-  return (
-    <>
-      <div
-        className={cn("fixed inset-0 bg-black/50 z-[80] lg:hidden transition-opacity duration-280", closing?"opacity-0":"opacity-100")}
-        onClick={dismiss}
-      />
-      <div className={cn(
-        "fixed bottom-0 left-0 right-0 z-[81] lg:hidden bg-white rounded-t-3xl shadow-2xl flex flex-col max-h-[80vh]",
-        closing ? "slide-down-sheet" : "slide-up-sheet"
-      )}>
-        <div className="flex justify-center pt-3 pb-1 shrink-0">
-          <div className="w-10 h-1 bg-gray-300 rounded-full"/>
-        </div>
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 shrink-0">
-          <span className="font-bold text-gray-900">Filters</span>
-          <button onClick={dismiss} className="p-1.5 rounded-xl hover:bg-gray-100"><X size={18}/></button>
-        </div>
-        <div className="flex-1 overflow-y-auto">
-          <SearchFilters filters={filters} onChange={apply} resultCount={null}/>
-        </div>
-      </div>
-    </>
   );
 }
