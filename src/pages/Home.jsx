@@ -1,24 +1,54 @@
-import { useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Zap, Shield, Truck, RotateCcw, Star, TrendingUp, Sparkles } from "lucide-react";
 import HeroSlider from "../components/home/HeroSlider";
 import CategoryGrid from "../components/home/CategoryGrid";
 import ProductRow from "../components/home/ProductRow";
 import ProductCard from "../components/common/ProductCard";
-// import { getByCategory, getTopDeals, getFeaturedProducts, ALL_PRODUCTS, CATEGORIES } from "../data/products";
+import {
+  getFeaturedProducts,
+  getTopDeals,
+  getByCategory,
+  getCategories,
+} from "../lib/supabase-queries";
 import { formatPrice, getDiscount } from "../utils";
 
 export default function Home() {
-  const featured   = useMemo(() => getFeaturedProducts(12), []);
-  const topDeals   = useMemo(() => getTopDeals(12), []);
-  const phones     = useMemo(() => getByCategory("smartphones", 10), []);
-  const laptops    = useMemo(() => getByCategory("laptops", 10), []);
-  const audio      = useMemo(() => getByCategory("audio", 10), []);
-  const gaming     = useMemo(() => getByCategory("gaming", 10), []);
-  const wearables  = useMemo(() => getByCategory("wearables", 10), []);
-  const cameras    = useMemo(() => getByCategory("cameras", 10), []);
-  const smarthome  = useMemo(() => getByCategory("smart-home", 10), []);
-  const newArrivals= useMemo(() => ALL_PRODUCTS.filter(p=>p.badge==="New").slice(0,12), []);
+  const [featured,   setFeatured]   = useState([]);
+  const [topDeals,   setTopDeals]   = useState([]);
+  const [phones,     setPhones]     = useState([]);
+  const [laptops,    setLaptops]    = useState([]);
+  const [audio,      setAudio]      = useState([]);
+  const [gaming,     setGaming]     = useState([]);
+  const [wearables,  setWearables]  = useState([]);
+  const [cameras,    setCameras]    = useState([]);
+  const [smarthome,  setSmarthome]  = useState([]);
+  const [newArrivals,setNewArrivals]= useState([]);
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    getFeaturedProducts(12).then(setFeatured).catch(console.error);
+    getTopDeals(12).then(setTopDeals).catch(console.error);
+    getByCategory("smartphones", 10).then(setPhones).catch(console.error);
+    getByCategory("laptops", 10).then(setLaptops).catch(console.error);
+    getByCategory("audio", 10).then(setAudio).catch(console.error);
+    getByCategory("gaming", 10).then(setGaming).catch(console.error);
+    getByCategory("wearables", 10).then(setWearables).catch(console.error);
+    getByCategory("cameras", 10).then(setCameras).catch(console.error);
+    getByCategory("smart-home", 10).then(setSmarthome).catch(console.error);
+    getCategories().then(setCategories).catch(console.error);
+
+    // New arrivals — products with badge "New"
+    import("../lib/supabase").then(({ supabase }) => {
+      supabase
+        .from("products")
+        .select("*")
+        .eq("is_active", true)
+        .eq("badge", "New")
+        .limit(12)
+        .then(({ data }) => setNewArrivals(data || []));
+    });
+  }, []);
 
   return (
     <div className="bg-gray-50">
@@ -31,7 +61,7 @@ export default function Home() {
         <CategoryGrid />
 
         {/* Flash Deals banner */}
-        <FlashDealsBanner deals={topDeals.slice(0,4)} />
+        <FlashDealsBanner deals={topDeals.slice(0, 4)} />
 
         {/* Featured products */}
         <ProductRow title="Featured Products" products={featured} viewAllLink="/search?sort=popular" />
@@ -60,7 +90,7 @@ export default function Home() {
         <ProductRow title="Audio & Headphones" products={audio} viewAllLink="/category/audio" />
 
         {/* Category showcase */}
-        <CategoryShowcase />
+        <CategoryShowcase categories={categories} />
 
         {/* Gaming */}
         <ProductRow title="Gaming" products={gaming} viewAllLink="/category/gaming" />
@@ -90,6 +120,7 @@ export default function Home() {
 
 // ─── Flash Deals Banner ────────────────────────────────────────────────────
 function FlashDealsBanner({ deals }) {
+  if (!deals.length) return null;
   return (
     <section className="bg-gradient-to-r from-brand-800 via-brand-700 to-brand-600 rounded-2xl overflow-hidden text-white">
       <div className="p-6 sm:p-8">
@@ -110,20 +141,20 @@ function FlashDealsBanner({ deals }) {
             <Link key={p.id} to={`/product/${p.slug}`}
               className="bg-white/10 hover:bg-white/20 rounded-xl p-3 transition group">
               <div className="w-full h-28 rounded-xl overflow-hidden bg-white/10 mb-2 flex items-center justify-center">
-              <img
-                src={p.images?.[0]}
-                alt={p.title}
-                className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
-                loading="lazy"
-                onError={e => { e.currentTarget.style.opacity = "0.3"; }}
-              />
-            </div>
+                <img
+                  src={p.images?.[0]}
+                  alt={p.title}
+                  className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                  onError={e => { e.currentTarget.style.opacity = "0.3"; }}
+                />
+              </div>
               <p className="text-xs font-medium line-clamp-2 leading-snug mb-1 text-white/90">{p.title}</p>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-amber-300">{formatPrice(p.price)}</span>
                 <span className="badge bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5">-{getDiscount(p)}%</span>
               </div>
-              {p.originalPrice && <span className="text-xs text-white/50 line-through">{formatPrice(p.originalPrice)}</span>}
+              {p.original_price && <span className="text-xs text-white/50 line-through">{formatPrice(p.original_price)}</span>}
             </Link>
           ))}
         </div>
@@ -134,10 +165,10 @@ function FlashDealsBanner({ deals }) {
 
 // ─── Brand Spotlight ──────────────────────────────────────────────────────
 const BRAND_SPOTLIGHTS = [
-  { brand:"Apple", img:"https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80&fit=crop", tag:"Shop Apple", link:"/search?brand=Apple", color:"from-gray-800 to-gray-600" },
-  { brand:"Samsung", img:"https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&q=80&fit=crop", tag:"Shop Samsung", link:"/search?brand=Samsung", color:"from-blue-900 to-blue-700" },
-  { brand:"Sony", img:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80&fit=crop", tag:"Shop Sony", link:"/search?brand=Sony", color:"from-slate-900 to-slate-700" },
-  { brand:"Dell", img:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600&q=80&fit=crop", tag:"Shop Dell", link:"/search?brand=Dell", color:"from-brand-900 to-brand-700" },
+  { brand:"Apple",   img:"https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80&fit=crop", tag:"Shop Apple",   link:"/search?brand=Apple",   color:"from-gray-800 to-gray-600"   },
+  { brand:"Samsung", img:"https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=600&q=80&fit=crop", tag:"Shop Samsung", link:"/search?brand=Samsung", color:"from-blue-900 to-blue-700"   },
+  { brand:"Sony",    img:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&q=80&fit=crop", tag:"Shop Sony",    link:"/search?brand=Sony",    color:"from-slate-900 to-slate-700" },
+  { brand:"Dell",    img:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600&q=80&fit=crop", tag:"Shop Dell",    link:"/search?brand=Dell",    color:"from-brand-900 to-brand-700" },
 ];
 
 function BrandSpotlight() {
@@ -189,8 +220,9 @@ function PromoBanners() {
 }
 
 // ─── Category Showcase ────────────────────────────────────────────────────
-function CategoryShowcase() {
-  const cats = CATEGORIES.slice(0, 6);
+function CategoryShowcase({ categories }) {
+  const cats = categories.slice(0, 6);
+  if (!cats.length) return null;
   return (
     <section>
       <h2 className="section-title mb-4">Explore All Categories</h2>
@@ -213,12 +245,12 @@ function CategoryShowcase() {
 
 // ─── Why Cictehro ─────────────────────────────────────────────────────────
 const WHY = [
-  { icon:<Truck size={24}/>, title:"Free Global Shipping", text:"Free shipping on all orders over $50. Express delivery available in 150+ countries." },
-  { icon:<Shield size={24}/>, title:"Buyer Protection", text:"Every purchase is protected. Full refund if item not received or not as described." },
-  { icon:<RotateCcw size={24}/>, title:"30-Day Returns", text:"Not happy? Return it within 30 days for a full refund. No questions asked." },
-  { icon:<Star size={24}/>, title:"Genuine Products", text:"100% authentic products from verified sellers and official brand partners." },
-  { icon:<TrendingUp size={24}/>, title:"Best Prices", text:"Price match guarantee. We'll match any lower price found within 24 hours." },
-  { icon:<Sparkles size={24}/>, title:"Expert Support", text:"24/7 customer support from real tech experts. Chat, email, or call us anytime." },
+  { icon:<Truck size={24}/>,      title:"Free Global Shipping", text:"Free shipping on all orders over $50. Express delivery available in 150+ countries." },
+  { icon:<Shield size={24}/>,     title:"Buyer Protection",     text:"Every purchase is protected. Full refund if item not received or not as described."  },
+  { icon:<RotateCcw size={24}/>,  title:"30-Day Returns",       text:"Not happy? Return it within 30 days for a full refund. No questions asked."          },
+  { icon:<Star size={24}/>,       title:"Genuine Products",     text:"100% authentic products from verified sellers and official brand partners."           },
+  { icon:<TrendingUp size={24}/>, title:"Best Prices",          text:"Price match guarantee. We'll match any lower price found within 24 hours."           },
+  { icon:<Sparkles size={24}/>,   title:"Expert Support",       text:"24/7 customer support from real tech experts. Chat, email, or call us anytime."      },
 ];
 
 function WhyCictehro() {
@@ -226,7 +258,7 @@ function WhyCictehro() {
     <section className="bg-white rounded-2xl border border-gray-100 p-6 sm:p-8">
       <h2 className="section-title text-center mb-8">Why Shop at Cictehro?</h2>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-6 lg:gap-8">
-        {WHY.map(({icon,title,text}) => (
+        {WHY.map(({ icon, title, text }) => (
           <div key={title} className="flex flex-col items-center text-center gap-3">
             <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">{icon}</div>
             <h3 className="font-semibold text-sm text-gray-900">{title}</h3>
@@ -240,10 +272,10 @@ function WhyCictehro() {
 
 // ─── Top Brands ───────────────────────────────────────────────────────────
 const TOP_BRANDS = [
-  {name:"Apple",q:"Apple"},{name:"Samsung",q:"Samsung"},{name:"Sony",q:"Sony"},
-  {name:"Dell",q:"Dell"},{name:"LG",q:"LG"},{name:"HP",q:"HP"},
-  {name:"Lenovo",q:"Lenovo"},{name:"Asus",q:"Asus"},{name:"Google",q:"Google"},
-  {name:"Bose",q:"Bose"},{name:"JBL",q:"JBL"},{name:"Razer",q:"Razer"},
+  {name:"Apple",   q:"Apple"},   {name:"Samsung", q:"Samsung"}, {name:"Sony",   q:"Sony"},
+  {name:"Dell",    q:"Dell"},    {name:"LG",      q:"LG"},      {name:"HP",     q:"HP"},
+  {name:"Lenovo",  q:"Lenovo"},  {name:"Asus",    q:"Asus"},    {name:"Google", q:"Google"},
+  {name:"Bose",    q:"Bose"},    {name:"JBL",     q:"JBL"},     {name:"Razer",  q:"Razer"},
 ];
 
 function TopBrands() {
