@@ -143,7 +143,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
             adding ? "bg-green-500 text-white" : "bg-amber-400 hover:bg-amber-500 text-gray-900",
             stock.label === "Out of stock" && "opacity-40 cursor-not-allowed"
           )}>
-          {adding ? "Added! ✓" : <><ShoppingCart size={13}/> Add to Cart</>}
+          {adding ? "Added" : <><ShoppingCart size={13}/> Add to Cart</>}
         </button>
       </div>
     </Link>
