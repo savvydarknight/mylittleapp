@@ -1,20 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, ChevronDown, ChevronUp } from "lucide-react";
-//import { CATEGORIES, BRANDS } from "../../data/products";
-import { cn, formatPrice } from "../../utils";
+import { getCategories, getBrands } from "../../lib/supabase-queries";
+import { cn } from "../../utils";
 
 const PRICE_RANGES = [
-  { label: "Under $50", min: "", max: "50" },
-  { label: "$50 – $200", min: "50", max: "200" },
-  { label: "$200 – $500", min: "200", max: "500" },
-  { label: "$500 – $1,000", min: "500", max: "1000" },
+  { label: "Under $50",       min: "",     max: "50"   },
+  { label: "$50 – $200",      min: "50",   max: "200"  },
+  { label: "$200 – $500",     min: "200",  max: "500"  },
+  { label: "$500 – $1,000",   min: "500",  max: "1000" },
   { label: "$1,000 – $2,500", min: "1000", max: "2500" },
-  { label: "Over $2,500", min: "2500", max: "" },
+  { label: "Over $2,500",     min: "2500", max: ""     },
 ];
 
 const RATINGS = [4, 3, 2];
 
 export default function SearchFilters({ filters, onChange, onClose, resultCount }) {
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
+
+  useEffect(() => {
+    getCategories().then(setCategories).catch(console.error);
+    getBrands().then(setBrands).catch(console.error);
+  }, []);
+
   const update = (key, val) => onChange({ ...filters, [key]: val === filters[key] ? "" : val });
   const clear = () => onChange({ category: filters.category || "", brand: "", minPrice: "", maxPrice: "", minRating: "", sort: filters.sort || "relevance" });
   const activeCount = [filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
@@ -46,7 +54,7 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount 
         {/* Category */}
         <FilterSection title="Category">
           <div className="space-y-0.5 max-h-48 overflow-y-auto scrollbar-thin">
-            {CATEGORIES.map(c => (
+            {categories.map(c => (
               <FilterChip key={c.id} label={`${c.icon} ${c.label}`} active={filters.category === c.id}
                 onClick={() => update("category", c.id)} />
             ))}
@@ -59,7 +67,11 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount 
             {PRICE_RANGES.map(r => (
               <FilterChip key={r.label} label={r.label}
                 active={filters.minPrice === r.min && filters.maxPrice === r.max}
-                onClick={() => onChange({ ...filters, minPrice: filters.minPrice === r.min && filters.maxPrice === r.max ? "" : r.min, maxPrice: filters.minPrice === r.min && filters.maxPrice === r.max ? "" : r.max })} />
+                onClick={() => onChange({
+                  ...filters,
+                  minPrice: filters.minPrice === r.min && filters.maxPrice === r.max ? "" : r.min,
+                  maxPrice: filters.minPrice === r.min && filters.maxPrice === r.max ? "" : r.max,
+                })} />
             ))}
           </div>
           <div className="flex gap-2 mt-2">
@@ -75,7 +87,7 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount 
         {/* Brand */}
         <FilterSection title="Brand">
           <div className="space-y-0.5 max-h-52 overflow-y-auto scrollbar-thin">
-            {BRANDS.map(b => (
+            {brands.map(b => (
               <FilterChip key={b} label={b} active={filters.brand === b} onClick={() => update("brand", b)} />
             ))}
           </div>
@@ -84,7 +96,7 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount 
         {/* Rating */}
         <FilterSection title="Minimum Rating">
           {RATINGS.map(r => (
-            <FilterChip key={r} label={`${"★".repeat(r)}${"☆".repeat(5-r)} & up`}
+            <FilterChip key={r} label={`${"★".repeat(r)}${"☆".repeat(5 - r)} & up`}
               active={filters.minRating === String(r)} onClick={() => update("minRating", String(r))} />
           ))}
         </FilterSection>
