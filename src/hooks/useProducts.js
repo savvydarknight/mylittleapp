@@ -1,22 +1,17 @@
 import { useState, useEffect } from "react";
-import { supabase, isSupabaseReady } from "../lib/supabase";
-import { getProducts as getLocalProducts, getProductBySlug as getLocalBySlug, getRelated as getLocalRelated } from "../data/products";
+import { supabase } from "../lib/supabase";
 
-export function useProducts({ q, category, brand, minPrice, maxPrice, minRating, sort = "relevance", page = 1, limit = 24 } = {}) {
-  const [data, setData]       = useState({ products: [], total: 0, page: 1, totalPages: 1 });
+export function useProducts({
+  q, category, brand, minPrice, maxPrice, minRating,
+  sort = "relevance", page = 1, limit = 24
+} = {}) {
+  const [data, setData]     = useState({ products: [], total: 0, page: 1, totalPages: 1 });
   const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
+  const [error, setError]   = useState(null);
 
   useEffect(() => {
     setLoading(true);
     setError(null);
-
-    if (!isSupabaseReady) {
-      const result = getLocalProducts({ q, category, brand, minPrice, maxPrice, minRating, sort, page, limit });
-      setData(result);
-      setLoading(false);
-      return;
-    }
 
     (async () => {
       try {
@@ -30,13 +25,13 @@ export function useProducts({ q, category, brand, minPrice, maxPrice, minRating,
         if (minPrice)  query = query.gte("price", minPrice);
         if (maxPrice)  query = query.lte("price", maxPrice);
         if (minRating) query = query.gte("rating", minRating);
-        if (q) query = query.or(`title.ilike.%${q}%,brand.ilike.%${q}%,description.ilike.%${q}%`);
+        if (q)         query = query.or(`title.ilike.%${q}%,brand.ilike.%${q}%,description.ilike.%${q}%`);
 
         switch (sort) {
-          case "price_asc":  query = query.order("price", { ascending: true }); break;
-          case "price_desc": query = query.order("price", { ascending: false }); break;
-          case "rating":     query = query.order("rating", { ascending: false }); break;
-          case "newest":     query = query.order("created_at", { ascending: false }); break;
+          case "price_asc":  query = query.order("price",        { ascending: true  }); break;
+          case "price_desc": query = query.order("price",        { ascending: false }); break;
+          case "rating":     query = query.order("rating",       { ascending: false }); break;
+          case "newest":     query = query.order("created_at",   { ascending: false }); break;
           case "discount":   query = query.order("original_price", { ascending: false, nullsFirst: false }); break;
           default:           query = query.order("review_count", { ascending: false });
         }
@@ -48,12 +43,12 @@ export function useProducts({ q, category, brand, minPrice, maxPrice, minRating,
         if (err) throw err;
 
         const total      = count || 0;
-        const totalPages = Math.ceil(total / limit);
+        const totalPages = Math.max(1, Math.ceil(total / limit));
         setData({ products: products || [], total, page, totalPages, limit });
       } catch (err) {
+        console.error("useProducts error:", err.message);
         setError(err.message);
-        const result = getLocalProducts({ q, category, brand, minPrice, maxPrice, minRating, sort, page, limit });
-        setData(result);
+        setData({ products: [], total: 0, page: 1, totalPages: 1 });
       } finally {
         setLoading(false);
       }
@@ -71,12 +66,7 @@ export function useProduct(slug) {
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
-
-    if (!isSupabaseReady) {
-      setProduct(getLocalBySlug(slug));
-      setLoading(false);
-      return;
-    }
+    setError(null);
 
     supabase
       .from("products")
@@ -85,7 +75,7 @@ export function useProduct(slug) {
       .eq("is_active", true)
       .single()
       .then(({ data, error: err }) => {
-        if (err) setProduct(getLocalBySlug(slug));
+        if (err) { setError(err.message); setProduct(null); }
         else setProduct(data ? normalise(data) : null);
         setLoading(false);
       });
@@ -99,11 +89,6 @@ export function useRelated(product, max = 8) {
 
   useEffect(() => {
     if (!product) return;
-
-    if (!isSupabaseReady) {
-      setRelated(getLocalRelated(product, max));
-      return;
-    }
 
     supabase
       .from("products")
@@ -125,10 +110,10 @@ function normalise(row) {
     ...row,
     originalPrice: row.original_price,
     reviewCount:   row.review_count,
-    images:        row.images || [],
-    specs:         row.specs || {},
+    images:        row.images   || [],
+    specs:         row.specs    || {},
     features:      row.features || [],
-    tags:          row.tags || [],
-    inBox:         row.in_box || [],
+    tags:          row.tags     || [],
+    inBox:         row.in_box   || [],
   };
 }
