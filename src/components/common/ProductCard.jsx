@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ShoppingCart, Heart, Eye } from "lucide-react";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
@@ -11,6 +11,7 @@ const FALLBACK = "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w
 export default function ProductCard({ product, viewMode = "grid", className }) {
   const { add } = useCart();
   const { toggleWishlist, isWishlisted } = useAuth();
+  const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [imgErr, setImgErr] = useState(false);
 
@@ -28,7 +29,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
       id: product.id, title: product.title, price: product.price,
       originalPrice, img: product.images?.[0],
       slug: product.slug, brand: product.brand,
-    });
+    }, false);
     setTimeout(() => setAdding(false), 1500);
   };
 
@@ -115,9 +116,10 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
               wishlisted ? "bg-red-500 text-white" : "bg-white text-gray-400 hover:text-red-500")}>
             <Heart size={13} className={wishlisted ? "fill-white" : ""}/>
           </button>
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md flex items-center justify-center text-gray-400 hover:text-brand-600 transition">
+          <button onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} aria-label="Quick view"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md flex items-center justify-center text-gray-400 hover:text-brand-600 transition">
             <Eye size={13}/>
-          </div>
+          </button>
         </div>
       </div>
 
