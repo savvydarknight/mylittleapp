@@ -67,39 +67,46 @@ export default function App() {
           <CartProvider>
             <ToastProvider>
               <NavProgress />
-              <div className="flex flex-col min-h-screen bg-gray-50">
-                <Header />
-                <main className="flex-1">
-                  <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/search" element={<Search />} />
-                    <Route path="/product/:slug" element={<Product />} />
-                    <Route path="/category/:id" element={<CategoryPage />} />
-                    <Route path="/cart" element={<Cart />} />
-                    <Route path="/checkout" element={<Checkout />} />
-                    <Route path="/sign-in" element={<SignIn />} />
-                    <Route path="/sign-up" element={<SignUp />} />
-                    <Route path="/account" element={<Account />} />
-                    <Route path="/orders" element={<Orders />} />
-                    <Route path="/wishlist" element={<Wishlist />} />
-                    <Route path="/deals" element={<Deals />} />
-                    <Route path="/track" element={<TrackOrder />} />
-                    <Route path="/help" element={<Help />} />
-                    <Route path="/contact" element={<Help />} />
-                    <Route path="/about" element={<About />} />
-                    <Route path="/blog" element={<Blog />} />
-                    <Route path="/compare" element={<Compare />} />
-                    <Route path="/sell" element={<Sell />} />
-                    <Route path="/privacy" element={<StaticPage title="Privacy Policy" />} />
-                    <Route path="/terms" element={<StaticPage title="Terms of Use" />} />
-                    <Route path="/returns" element={<StaticPage title="Returns & Refunds" />} />
-                    <Route path="/shipping" element={<StaticPage title="Shipping Information" />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </main>
-                <Footer />
-                <CartDrawer />
-              </div>
+              <Routes>
+                {/* Auth pages — no header or footer */}
+                <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/sign-up" element={<SignUp />} />
+
+                {/* All other pages — with header and footer */}
+                <Route path="*" element={
+                  <div className="flex flex-col min-h-screen bg-gray-50">
+                    <Header />
+                    <main className="flex-1">
+                      <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/search" element={<Search />} />
+                        <Route path="/product/:slug" element={<Product />} />
+                        <Route path="/category/:id" element={<CategoryPage />} />
+                        <Route path="/cart" element={<Cart />} />
+                        <Route path="/checkout" element={<Checkout />} />
+                        <Route path="/account" element={<Account />} />
+                        <Route path="/orders" element={<Orders />} />
+                        <Route path="/wishlist" element={<Wishlist />} />
+                        <Route path="/deals" element={<Deals />} />
+                        <Route path="/track" element={<TrackOrder />} />
+                        <Route path="/help" element={<Help />} />
+                        <Route path="/contact" element={<Help />} />
+                        <Route path="/about" element={<About />} />
+                        <Route path="/blog" element={<Blog />} />
+                        <Route path="/compare" element={<Compare />} />
+                        <Route path="/sell" element={<Sell />} />
+                        <Route path="/privacy" element={<StaticPage title="Privacy Policy" />} />
+                        <Route path="/terms" element={<StaticPage title="Terms of Use" />} />
+                        <Route path="/returns" element={<StaticPage title="Returns & Refunds" />} />
+                        <Route path="/shipping" element={<StaticPage title="Shipping Information" />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </main>
+                    <Footer />
+                    <CartDrawer />
+                  </div>
+                } />
+              </Routes>
             </ToastProvider>
           </CartProvider>
         </AuthProvider>
