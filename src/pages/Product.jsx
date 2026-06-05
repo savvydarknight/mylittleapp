@@ -278,47 +278,47 @@ export default function Product() {
 /* ── Sticky Tabs with scroll-spy ──────────────────────────────────────────── */
 function StickyTabs({ product }) {
   const TABS = [
-    { id: "overview",   label: "Overview"    },
-    { id: "specs",      label: "Specs"       },
-    { id: "in-the-box", label: "In the Box"  },
-    { id: "reviews",    label: "Reviews"     },
+    { id: "overview",   label: "Overview"   },
+    { id: "specs",      label: "Specs"      },
+    { id: "in-the-box", label: "In the Box" },
+    { id: "reviews",    label: "Reviews"    },
   ];
 
   const [active, setActive] = useState("overview");
-  const [stuck, setStuck] = useState(false);
-  const navRef = useRef(null);
-  const sentinelRef = useRef(null);
-  const sectionRefs = useRef({});
+  const [stuck, setStuck]   = useState(false);
+  const navRef       = useRef(null);
+  const sentinelRef  = useRef(null);
+  const sectionRefs  = useRef({});
+  const tabRefs      = useRef({});
   const isScrollingTo = useRef(false);
-  const tabRefs = useRef({});
 
-  // Detect when nav is stuck to top
+  // Measure the real sticky header height at runtime
+  const getHeaderH = () => {
+    const header = document.querySelector("header");
+    return header ? header.getBoundingClientRect().height : 56;
+  };
+
+  // Sentinel: fires when the nav bar itself is about to go off-screen
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
     const obs = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      { threshold: 0, rootMargin: "0px 0px 0px 0px" }
+      ([e]) => setStuck(!e.isIntersecting),
+      { threshold: 0 }
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
   }, []);
 
-  // Scroll-spy: highlight active tab based on section in view
+  // Scroll-spy
   useEffect(() => {
     const observers = [];
-    const HEADER_OFFSET = 56 + 44; // header + sticky tab bar height
-
     TABS.forEach(({ id }) => {
       const el = sectionRefs.current[id];
       if (!el) return;
       const obs = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting && !isScrollingTo.current) {
-            setActive(id);
-          }
-        },
-        { threshold: 0, rootMargin: `-${HEADER_OFFSET}px 0px -80% 0px` }
+        ([e]) => { if (e.isIntersecting && !isScrollingTo.current) setActive(id); },
+        { threshold: 0, rootMargin: "0px 0px -75% 0px" }
       );
       obs.observe(el);
       observers.push(obs);
@@ -326,12 +326,9 @@ function StickyTabs({ product }) {
     return () => observers.forEach(o => o.disconnect());
   }, []);
 
-  // Auto-scroll active tab button into view inside the nav
+  // Keep active tab button centered in the strip
   useEffect(() => {
-    const btn = tabRefs.current[active];
-    if (btn && navRef.current) {
-      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-    }
+    tabRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }, [active]);
 
   const scrollTo = (id) => {
@@ -339,10 +336,12 @@ function StickyTabs({ product }) {
     if (!el) return;
     isScrollingTo.current = true;
     setActive(id);
-    const HEADER_OFFSET = 56 + 44;
-    const top = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+    const navH     = navRef.current ? navRef.current.getBoundingClientRect().height : 44;
+    const headerH  = getHeaderH();
+    const offset   = headerH + navH;
+    const top      = el.getBoundingClientRect().top + window.scrollY - offset;
     window.scrollTo({ top, behavior: "smooth" });
-    setTimeout(() => { isScrollingTo.current = false; }, 800);
+    setTimeout(() => { isScrollingTo.current = false; }, 900);
   };
 
   return (
@@ -353,10 +352,9 @@ function StickyTabs({ product }) {
       {/* Nav bar */}
       <div
         ref={navRef}
+        style={{ top: getHeaderH() }}
         className={cn(
-          "sticky z-[51] bg-white transition-shadow duration-200",
-          // header is ~96px tall on mobile (56px main + 40px category nav)
-          "top-[56px] lg:top-auto lg:static",
+          "sticky z-[51] bg-white transition-shadow duration-200 lg:static lg:top-auto",
           stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)]" : "border-b border-gray-100"
         )}
       >
