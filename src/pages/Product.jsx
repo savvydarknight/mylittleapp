@@ -298,7 +298,7 @@ function StickyTabs({ product }) {
     if (!sentinel) return;
     const obs = new IntersectionObserver(
       ([entry]) => setStuck(!entry.isIntersecting),
-      { threshold: 0, rootMargin: "-104px 0px 0px 0px" }
+      { threshold: 0, rootMargin: "-96px 0px 0px 0px" }
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
@@ -307,7 +307,7 @@ function StickyTabs({ product }) {
   // Scroll-spy: highlight active tab based on section in view
   useEffect(() => {
     const observers = [];
-    const HEADER_OFFSET = 104 + 48; // header + sticky tab bar height
+    const HEADER_OFFSET = 96 + 44; // header + sticky tab bar height
 
     TABS.forEach(({ id }) => {
       const el = sectionRefs.current[id];
@@ -339,7 +339,7 @@ function StickyTabs({ product }) {
     if (!el) return;
     isScrollingTo.current = true;
     setActive(id);
-    const HEADER_OFFSET = 104 + 48;
+    const HEADER_OFFSET = 96 + 44;
     const top = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
     window.scrollTo({ top, behavior: "smooth" });
     setTimeout(() => { isScrollingTo.current = false; }, 800);
@@ -354,9 +354,9 @@ function StickyTabs({ product }) {
       <div
         ref={navRef}
         className={cn(
-          "sticky z-30 bg-white transition-shadow duration-200",
-          // On mobile: stick below header (header ~104px). On desktop: not sticky.
-          "top-[104px] lg:top-auto lg:static",
+          "sticky z-[51] bg-white transition-shadow duration-200",
+          // header is ~96px tall on mobile (56px main + 40px category nav)
+          "top-[96px] lg:top-auto lg:static",
           stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)]" : "border-b border-gray-100"
         )}
       >
@@ -385,11 +385,11 @@ function StickyTabs({ product }) {
       {/* Sections — all rendered in DOM, no conditional hiding */}
       <div className="divide-y divide-gray-100">
 
-        <section ref={el => sectionRefs.current["overview"] = el} id="overview" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+        <section ref={el => sectionRefs.current["overview"] = el} id="overview" className="p-4 sm:p-6 max-w-4xl scroll-mt-[140px]">
           <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>
         </section>
 
-        <section ref={el => sectionRefs.current["specs"] = el} id="specs" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+        <section ref={el => sectionRefs.current["specs"] = el} id="specs" className="p-4 sm:p-6 max-w-4xl scroll-mt-[140px]">
           <h3 className="text-sm font-bold text-gray-800 mb-3">Specifications</h3>
           {product.specs && Object.keys(product.specs).length > 0 ? (
             <div className="overflow-x-auto -mx-1">
@@ -407,7 +407,7 @@ function StickyTabs({ product }) {
           ) : <p className="text-sm text-gray-500">Specifications not available.</p>}
         </section>
 
-        <section ref={el => sectionRefs.current["in-the-box"] = el} id="in-the-box" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+        <section ref={el => sectionRefs.current["in-the-box"] = el} id="in-the-box" className="p-4 sm:p-6 max-w-4xl scroll-mt-[140px]">
           <h3 className="text-sm font-bold text-gray-800 mb-3">In the Box</h3>
           <ul className="space-y-2.5 max-w-md">
             {(product.in_box || [product.title, "Documentation"]).map((item, i) => (
@@ -419,7 +419,7 @@ function StickyTabs({ product }) {
           </ul>
         </section>
 
-        <section ref={el => sectionRefs.current["reviews"] = el} id="reviews" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+        <section ref={el => sectionRefs.current["reviews"] = el} id="reviews" className="p-4 sm:p-6 max-w-4xl scroll-mt-[140px]">
           <h3 className="text-sm font-bold text-gray-800 mb-4">Customer Reviews</h3>
           <ReviewsSection product={product}/>
         </section>
