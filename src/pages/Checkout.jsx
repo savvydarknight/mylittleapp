@@ -15,7 +15,7 @@ export default function Checkout() {
   const [loading, setLoading] = useState(false);
   const [ordered, setOrdered] = useState(false);
 
-  const [addr, setAddr] = useState({ name: user?.name||"", email: user?.email||"", phone:"", line1:"", line2:"", city:"", state:"", zip:"", country:"Kenya" });
+  const [addr, setAddr] = useState({ name: user?.user_metadata?.name || user?.user_metadata?.full_name || "", email: user?.email||"", phone:"", line1:"", line2:"", city:"", state:"", zip:"", country:"Kenya" });
   const [pay, setPay] = useState({ method:"card", card:"", expiry:"", cvv:"", name:"" });
 
   const setA = (k) => (e) => setAddr(p=>({...p,[k]:e.target.value}));
@@ -104,7 +104,7 @@ export default function Checkout() {
                     </select>
                   </Field>
                 </div>
-                <button onClick={() => setStep(1)} disabled={!addr.name||!addr.email||!addr.city} className="btn-primary w-full justify-center py-3 mt-2 disabled:opacity-50">
+                <button onClick={() => setStep(1)} disabled={!addr.name||!isEmail(addr.email)||!addr.phone||!addr.line1||!addr.city||!addr.zip} className="btn-primary w-full justify-center py-3 mt-2 disabled:opacity-50">
                   Continue to Payment <ChevronRight size={16}/>
                 </button>
               </div>
