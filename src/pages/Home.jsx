@@ -5,7 +5,7 @@ import HeroSlider from "../components/home/HeroSlider";
 import CategoryGrid from "../components/home/CategoryGrid";
 import ProductRow from "../components/home/ProductRow";
 import ProductCard from "../components/common/ProductCard";
-import { supabase } from "../lib/supabase";
+import { db as supabase } from "../lib/supabase";
 import {
   getFeaturedProducts,
   getTopDeals,
@@ -279,5 +279,4 @@ function RecentlyViewed() {
   );
 
   return <ProductRow title="Recently Viewed" products={products} />;
-  }
-  
+}
