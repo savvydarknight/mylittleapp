@@ -24,14 +24,13 @@ export default function Product() {
 
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState("overview");
   const [adding, setAdding] = useState(false);
   const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => {
     if (product) {
       addRecentlyViewed(product.id);
-      setActiveImg(0); setQty(1); setTab("overview");
+      setActiveImg(0); setQty(1);
       window.scrollTo({ top: 0 });
     }
   }, [slug]);
@@ -191,8 +190,8 @@ export default function Product() {
                 {qty > 1 && <span className="text-sm font-semibold text-gray-500">= {formatPrice(product.price * qty)}</span>}
               </div>
 
-              {/* CTA buttons */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* CTA buttons — desktop only; mobile uses sticky bottom bar */}
+              <div className="hidden lg:grid grid-cols-2 gap-3">
                 <button onClick={handleAdd} disabled={stock.label === "Out of stock"}
                   className={cn(
                     "flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold transition active:scale-95 disabled:opacity-40",
@@ -240,49 +239,7 @@ export default function Product() {
           </div>
 
           {/* ── Tabs ──────────────────────────────────────────────────────── */}
-          <div className="border-t border-gray-100">
-            <div className="flex border-b border-gray-100 px-3 sm:px-6 overflow-x-auto no-scrollbar gap-0">
-              {["overview", "specs", "in-the-box", "reviews"].map(t => (
-                <button key={t} onClick={() => setTab(t)}
-                  className={cn(
-                    "px-4 py-3.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition shrink-0",
-                    tab === t ? "border-brand-600 text-brand-600" : "border-transparent text-gray-400 hover:text-gray-700"
-                  )}>
-                  {t === "in-the-box" ? "In the Box" : t.charAt(0).toUpperCase() + t.slice(1)}
-                </button>
-              ))}
-            </div>
-            <div className="p-4 sm:p-6 max-w-4xl">
-              {tab === "overview" && <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>}
-              {tab === "specs" && (
-                product.specs && Object.keys(product.specs).length > 0 ? (
-                  <div className="overflow-x-auto -mx-1">
-                    <table className="w-full text-sm">
-                      <tbody>
-                        {Object.entries(product.specs).map(([k, v], i) => (
-                          <tr key={k} className={cn("border-b border-gray-100 last:border-0", i % 2 === 0 ? "bg-gray-50/60" : "")}>
-                            <td className="py-2.5 px-3 font-semibold text-gray-500 whitespace-nowrap w-2/5 capitalize text-xs rounded-l-lg">{k.replace(/_/g, " ")}</td>
-                            <td className="py-2.5 px-3 text-gray-900 text-sm rounded-r-lg">{v}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : <p className="text-sm text-gray-500">Specifications not available.</p>
-              )}
-              {tab === "in-the-box" && (
-                <ul className="space-y-2.5 max-w-md">
-                  {(product.in_box || [product.title, "Documentation"]).map((item, i) => (
-                    <li key={i} className="flex items-center gap-3 text-sm text-gray-700">
-                      <div className="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</div>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {tab === "reviews" && <ReviewsSection product={product}/>}
-            </div>
-          </div>
+          <StickyTabs product={product} />
         </div>
 
         {/* ── Related ─────────────────────────────────────────────────────── */}
@@ -314,6 +271,160 @@ export default function Product() {
       {lightbox && (
         <Lightbox images={images} startIdx={activeImg} onClose={() => setLightbox(false)}/>
       )}
+    </div>
+  );
+}
+
+/* ── Sticky Tabs with scroll-spy ──────────────────────────────────────────── */
+function StickyTabs({ product }) {
+  const TABS = [
+    { id: "overview",   label: "Overview"    },
+    { id: "specs",      label: "Specs"       },
+    { id: "in-the-box", label: "In the Box"  },
+    { id: "reviews",    label: "Reviews"     },
+  ];
+
+  const [active, setActive] = useState("overview");
+  const [stuck, setStuck] = useState(false);
+  const navRef = useRef(null);
+  const sentinelRef = useRef(null);
+  const sectionRefs = useRef({});
+  const isScrollingTo = useRef(false);
+  const tabRefs = useRef({});
+
+  // Detect when nav is stuck to top
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setStuck(!entry.isIntersecting),
+      { threshold: 0, rootMargin: "-104px 0px 0px 0px" }
+    );
+    obs.observe(sentinel);
+    return () => obs.disconnect();
+  }, []);
+
+  // Scroll-spy: highlight active tab based on section in view
+  useEffect(() => {
+    const observers = [];
+    const HEADER_OFFSET = 104 + 48; // header + sticky tab bar height
+
+    TABS.forEach(({ id }) => {
+      const el = sectionRefs.current[id];
+      if (!el) return;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting && !isScrollingTo.current) {
+            setActive(id);
+          }
+        },
+        { threshold: 0, rootMargin: `-${HEADER_OFFSET}px 0px -55% 0px` }
+      );
+      obs.observe(el);
+      observers.push(obs);
+    });
+    return () => observers.forEach(o => o.disconnect());
+  }, []);
+
+  // Auto-scroll active tab button into view inside the nav
+  useEffect(() => {
+    const btn = tabRefs.current[active];
+    if (btn && navRef.current) {
+      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [active]);
+
+  const scrollTo = (id) => {
+    const el = sectionRefs.current[id];
+    if (!el) return;
+    isScrollingTo.current = true;
+    setActive(id);
+    const HEADER_OFFSET = 104 + 48;
+    const top = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+    window.scrollTo({ top, behavior: "smooth" });
+    setTimeout(() => { isScrollingTo.current = false; }, 800);
+  };
+
+  return (
+    <div className="border-t border-gray-100">
+      {/* Invisible sentinel — sits just above the nav so we can detect when it's stuck */}
+      <div ref={sentinelRef} className="h-px -mt-px" aria-hidden="true"/>
+
+      {/* Nav bar */}
+      <div
+        ref={navRef}
+        className={cn(
+          "sticky z-30 bg-white transition-shadow duration-200",
+          // On mobile: stick below header (header ~104px). On desktop: not sticky.
+          "top-[104px] lg:top-auto lg:static",
+          stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)]" : "border-b border-gray-100"
+        )}
+      >
+        <div className="flex overflow-x-auto no-scrollbar">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              ref={el => tabRefs.current[id] = el}
+              onClick={() => scrollTo(id)}
+              className={cn(
+                "relative px-5 py-3.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150",
+                active === id ? "text-brand-600" : "text-gray-400 hover:text-gray-700"
+              )}
+            >
+              {label}
+              {/* Active underline — animated */}
+              <span className={cn(
+                "absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-brand-600 transition-all duration-250",
+                active === id ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+              )}/>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Sections — all rendered in DOM, no conditional hiding */}
+      <div className="divide-y divide-gray-100">
+
+        <section ref={el => sectionRefs.current["overview"] = el} id="overview" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+          <p className="text-sm text-gray-700 leading-relaxed">{product.description}</p>
+        </section>
+
+        <section ref={el => sectionRefs.current["specs"] = el} id="specs" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+          <h3 className="text-sm font-bold text-gray-800 mb-3">Specifications</h3>
+          {product.specs && Object.keys(product.specs).length > 0 ? (
+            <div className="overflow-x-auto -mx-1">
+              <table className="w-full text-sm">
+                <tbody>
+                  {Object.entries(product.specs).map(([k, v], i) => (
+                    <tr key={k} className={cn("border-b border-gray-100 last:border-0", i % 2 === 0 ? "bg-gray-50/60" : "")}>
+                      <td className="py-2.5 px-3 font-semibold text-gray-500 whitespace-nowrap w-2/5 capitalize text-xs rounded-l-lg">{k.replace(/_/g, " ")}</td>
+                      <td className="py-2.5 px-3 text-gray-900 text-sm rounded-r-lg">{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="text-sm text-gray-500">Specifications not available.</p>}
+        </section>
+
+        <section ref={el => sectionRefs.current["in-the-box"] = el} id="in-the-box" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+          <h3 className="text-sm font-bold text-gray-800 mb-3">In the Box</h3>
+          <ul className="space-y-2.5 max-w-md">
+            {(product.in_box || [product.title, "Documentation"]).map((item, i) => (
+              <li key={i} className="flex items-center gap-3 text-sm text-gray-700">
+                <div className="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</div>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section ref={el => sectionRefs.current["reviews"] = el} id="reviews" className="p-4 sm:p-6 max-w-4xl scroll-mt-[160px]">
+          <h3 className="text-sm font-bold text-gray-800 mb-4">Customer Reviews</h3>
+          <ReviewsSection product={product}/>
+        </section>
+
+      </div>
     </div>
   );
 }
