@@ -11,6 +11,7 @@ import {
   getTopDeals,
   getByCategory,
   getCategories,
+  getProductsByIds,
 } from "../lib/supabase-queries";
 import { formatPrice, getDiscount } from "../utils";
 
@@ -260,7 +261,15 @@ function TopBrands() {
 
 // ─── Recently Viewed ──────────────────────────────────────────────────────────
 function RecentlyViewed() {
-  return (
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    const ids = JSON.parse(localStorage.getItem("recently_viewed") || "[]");
+    if (!ids.length) return;
+    getProductsByIds(ids).then(setProducts).catch(console.error);
+  }, []);
+
+  if (!products.length) return (
     <section className="text-center py-8 bg-white rounded-2xl border border-gray-100">
       <p className="text-2xl mb-2">👀</p>
       <h3 className="font-semibold text-gray-800 mb-1">Browse Your History</h3>
@@ -268,4 +277,7 @@ function RecentlyViewed() {
       <Link to="/search" className="btn-primary inline-flex">Start Exploring</Link>
     </section>
   );
-}
+
+  return <ProductRow title="Recently Viewed" products={products} />;
+  }
+  
