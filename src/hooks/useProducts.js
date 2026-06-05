@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase, db } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 
 export function useProducts({
   q, category, brand, minPrice, maxPrice, minRating,
@@ -15,12 +15,6 @@ export function useProducts({
 
     (async () => {
       try {
-        if (!supabase) {
-          setData({ products: [], total: 0, page: 1, totalPages: 1 });
-          setLoading(false);
-          return;
-        }
-
         let query = supabase
           .from("products")
           .select("*", { count: "exact" })
@@ -34,12 +28,12 @@ export function useProducts({
         if (q)         query = query.or(`title.ilike.%${q}%,brand.ilike.%${q}%,description.ilike.%${q}%`);
 
         switch (sort) {
-          case "price_asc":  query = query.order("price",        { ascending: true  }); break;
-          case "price_desc": query = query.order("price",        { ascending: false }); break;
-          case "rating":     query = query.order("rating",       { ascending: false }); break;
-          case "newest":     query = query.order("created_at",   { ascending: false }); break;
+          case "price_asc":  query = query.order("price",          { ascending: true  }); break;
+          case "price_desc": query = query.order("price",          { ascending: false }); break;
+          case "rating":     query = query.order("rating",         { ascending: false }); break;
+          case "newest":     query = query.order("created_at",     { ascending: false }); break;
           case "discount":   query = query.order("original_price", { ascending: false, nullsFirst: false }); break;
-          default:           query = query.order("review_count", { ascending: false });
+          default:           query = query.order("review_count",   { ascending: false });
         }
 
         const from = (page - 1) * limit;
@@ -71,7 +65,6 @@ export function useProduct(slug) {
 
   useEffect(() => {
     if (!slug) return;
-    if (!supabase) { setProduct(null); setLoading(false); return; }
     setLoading(true);
     setError(null);
 
@@ -96,7 +89,6 @@ export function useRelated(product, max = 8) {
 
   useEffect(() => {
     if (!product) return;
-    if (!supabase) return;
 
     supabase
       .from("products")
