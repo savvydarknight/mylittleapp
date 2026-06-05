@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { db as supabase } from "./supabase";
 
 // ─── Categories ───────────────────────────────────────────────────────────────
 export async function getCategories() {
