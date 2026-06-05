@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase";
+import { supabase, db } from "../lib/supabase";
 
 export function useProducts({
   q, category, brand, minPrice, maxPrice, minRating,
@@ -15,6 +15,12 @@ export function useProducts({
 
     (async () => {
       try {
+        if (!supabase) {
+          setData({ products: [], total: 0, page: 1, totalPages: 1 });
+          setLoading(false);
+          return;
+        }
+
         let query = supabase
           .from("products")
           .select("*", { count: "exact" })
@@ -65,6 +71,7 @@ export function useProduct(slug) {
 
   useEffect(() => {
     if (!slug) return;
+    if (!supabase) { setProduct(null); setLoading(false); return; }
     setLoading(true);
     setError(null);
 
@@ -89,6 +96,7 @@ export function useRelated(product, max = 8) {
 
   useEffect(() => {
     if (!product) return;
+    if (!supabase) return;
 
     supabase
       .from("products")
