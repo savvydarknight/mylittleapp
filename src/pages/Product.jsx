@@ -298,7 +298,7 @@ function StickyTabs({ product }) {
     if (!sentinel) return;
     const obs = new IntersectionObserver(
       ([entry]) => setStuck(!entry.isIntersecting),
-      { threshold: 0, rootMargin: "-56px 0px 0px 0px" }
+      { threshold: 0, rootMargin: "0px 0px 0px 0px" }
     );
     obs.observe(sentinel);
     return () => obs.disconnect();
@@ -318,7 +318,7 @@ function StickyTabs({ product }) {
             setActive(id);
           }
         },
-        { threshold: 0, rootMargin: `-${HEADER_OFFSET}px 0px -55% 0px` }
+        { threshold: 0, rootMargin: `-${HEADER_OFFSET}px 0px -80% 0px` }
       );
       obs.observe(el);
       observers.push(obs);
