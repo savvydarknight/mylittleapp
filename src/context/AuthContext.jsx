@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { supabase, isSupabaseReady } from "../lib/supabase";
+import { supabase, isSupabaseReady, db } from "../lib/supabase";
 import { storage } from "../utils";
 
 const AuthContext = createContext(null);
@@ -47,12 +47,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const fetchProfile = async (userId) => {
-    const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();
+    const { data } = await db.from("profiles").select("*").eq("id", userId).single();
     if (data) setProfile(data);
   };
 
   const fetchWishlist = async (userId) => {
-    const { data } = await supabase.from("wishlist").select("product_id").eq("user_id", userId);
+    const { data } = await db.from("wishlist").select("product_id").eq("user_id", userId);
     if (data) setWishlist(data.map(w => w.product_id));
   };
 
