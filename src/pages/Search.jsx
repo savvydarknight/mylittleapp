@@ -150,7 +150,7 @@ export default function Search() {
     <div className="bg-gray-50 min-h-screen">
 
       {/* Sticky toolbar */}
-      <div className="bg-white border-b border-gray-100 sticky top-[108px] z-30">
+      <div className="bg-white border-b border-gray-100 sticky top-[104px] md:top-[148px] z-30">
 
         {/* Search refinement */}
         <div className="container-x py-2.5 border-b border-gray-100">
