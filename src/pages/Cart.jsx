@@ -1,19 +1,32 @@
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Trash2, Minus, Plus, ShoppingBag, ChevronRight, Truck, Tag, ArrowLeft, Shield } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import ProductRow from "../components/home/ProductRow";
 import { formatPrice, getDiscount } from "../utils";
-import { useState, useEffect, useMemo } from "react";
-import { getTopDeals } from \"../lib/supabase-queries\";
+import { getTopDeals } from "../lib/supabase-queries";
 
 export default function Cart() {
   const { items, remove, updateQty, subtotal, total, shipping, count, savings, clear } = useCart();
   const navigate = useNavigate();
   const [suggestions, setSuggestions] = useState([]);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoStatus, setPromoStatus] = useState(null); // null | "ok" | "invalid"
 
   useEffect(() => {
-  getTopDeals(8).then(setSuggestions).catch(console.error);
-}, []);
+    getTopDeals(8).then(setSuggestions).catch(console.error);
+  }, []);
+
+  const VALID_CODES = { "SAVE10": 10, "WELCOME5": 5 };
+
+  const handlePromo = () => {
+    const code = promoCode.trim().toUpperCase();
+    if (VALID_CODES[code]) {
+      setPromoStatus("ok");
+    } else {
+      setPromoStatus("invalid");
+    }
+  };
 
   if (!items.length) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
@@ -55,9 +68,22 @@ export default function Cart() {
             <div className="bg-white rounded-2xl border border-gray-100 p-4">
               <p className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2"><Tag size={14}/> Promo Code</p>
               <div className="flex gap-2">
-                <input type="text" placeholder="Enter promo code" className="input flex-1 text-sm py-2" />
-                <button className="btn-secondary text-sm py-2 px-4">Apply</button>
+                <input
+                  type="text"
+                  placeholder="Enter promo code"
+                  className="input flex-1 text-sm py-2"
+                  value={promoCode}
+                  onChange={e => { setPromoCode(e.target.value); setPromoStatus(null); }}
+                  onKeyDown={e => e.key === "Enter" && handlePromo()}
+                />
+                <button onClick={handlePromo} className="btn-secondary text-sm py-2 px-4">Apply</button>
               </div>
+              {promoStatus === "ok" && (
+                <p className="text-xs text-green-600 font-medium mt-1.5">✓ Promo code applied!</p>
+              )}
+              {promoStatus === "invalid" && (
+                <p className="text-xs text-red-500 font-medium mt-1.5">Invalid promo code. Try again.</p>
+              )}
             </div>
 
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
