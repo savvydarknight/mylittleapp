@@ -15,7 +15,16 @@ export const supabase = SUPABASE_URL
 
 export const isSupabaseReady = !!supabase;
 
-export const safeSupabase = supabase ?? {
-  from: () => ({ select: () => Promise.resolve({ data: [], error: null, count: 0 }) }),
-  auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
+// Null-safe wrapper — callers can use this instead of supabase directly
+// to avoid "Cannot read properties of null" when env vars are missing.
+export const db = supabase ?? {
+  from: () => ({
+    select:  () => Promise.resolve({ data: [], error: null, count: 0 }),
+    upsert:  () => Promise.resolve({ data: null, error: null }),
+    delete:  () => ({ eq: () => Promise.resolve({ error: null }) }),
+  }),
+  auth: {
+    getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+  },
 };
