@@ -71,9 +71,9 @@ export function CartProvider({ children }) {
     await supabase.from("cart_items").delete().eq("user_id", user.id).eq("product_id", productId);
   }, [user]);
 
-  const add = useCallback((item) => {
+  const add = useCallback((item, openDrawer = true) => {
     dispatch({ type: "ADD", item });
-    setOpen(true);
+    if (openDrawer) setOpen(true);
     syncToSupabase(item, (items.find(i => i.id === item.id)?.qty || 0) + (item.qty || 1));
   }, [items, syncToSupabase]);
 
