@@ -354,11 +354,11 @@ function StickyTabs({ product }) {
         ref={navRef}
         style={{ top: getHeaderH() }}
         className={cn(
-          "sticky z-40 bg-white transition-shadow duration-200 -mx-4 sm:-mx-6 lg:mx-0",
-          stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)]" : "border-b border-gray-100"
+          "sticky z-40 bg-white transition-shadow duration-200",
+          stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)] -mx-4 sm:-mx-6 lg:mx-0" : "border-b border-gray-100"
         )}
       >
-        <div className="flex overflow-x-auto no-scrollbar px-4 sm:px-6 lg:px-0">
+        <div className={cn("flex overflow-x-auto no-scrollbar", stuck && "px-4 sm:px-6 lg:px-0")}>
           {TABS.map(({ id, label }) => (
             <button
               key={id}
