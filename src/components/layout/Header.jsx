@@ -27,10 +27,19 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [headerH, setHeaderH] = useState(0);
+  const headerRef = useRef(null);
   const location = useLocation();
 
   useEffect(() => {
     getCategories().then(setCategories).catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    const measure = () => setHeaderH(headerRef.current?.getBoundingClientRect().height || 0);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, []);
 
   useEffect(() => { setMenuOpen(false); setUserOpen(false); }, [location]);
@@ -65,7 +74,7 @@ export default function Header() {
       </div>
 
       {/* Main header */}
-      <header className={cn("sticky top-0 z-50 bg-brand-600 text-white transition-shadow duration-200", scrolled && "shadow-2xl")}>
+      <header ref={headerRef} className={cn("sticky top-0 z-50 bg-brand-600 text-white transition-shadow duration-200", scrolled && "shadow-2xl")}>
         <div className="container-x py-3">
           <div className="flex items-center gap-2 lg:gap-4">
             <button onClick={openMenu} className="p-2 -ml-1 rounded-lg hover:bg-brand-700 transition" aria-label="Open menu">
@@ -82,7 +91,7 @@ export default function Header() {
               <span className="text-xs font-bold">Kenya</span>
             </Link>
 
-            <SearchBar categories={categories} className="flex-1 min-w-0"/>
+            <SearchBar categories={categories} className="flex-1 min-w-0" overlayTop={headerH}/>
 
             <div className="flex items-center gap-0.5 shrink-0">
               <Link to="/wishlist" className="relative p-2 hover:bg-brand-700 rounded-lg transition hidden sm:flex" aria-label="Wishlist">
@@ -155,7 +164,7 @@ function Badge({ n }) {
   );
 }
 
-function SearchBar({ categories, className }) {
+function SearchBar({ categories, className, overlayTop = 0 }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
@@ -217,7 +226,7 @@ function SearchBar({ categories, className }) {
 
       {open && suggestions.length > 0 && (
         <>
-        <div className="fixed inset-0 bg-black/25 z-40" onClick={() => setOpen(false)}/>
+        <div className="fixed inset-x-0 bottom-0 bg-black/25 z-40" style={{ top: overlayTop }} onClick={() => setOpen(false)}/>
         <div className="absolute top-full left-0 right-0 bg-white rounded-2xl shadow-2xl border border-gray-100 mt-1.5 py-2 z-50">
           <p className="px-4 pt-1 pb-2 text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Suggestions</p>
           {suggestions.map((s, i) => (
