@@ -14,7 +14,7 @@ const PRICE_RANGES = [
 
 const RATINGS = [4, 3, 2];
 
-export default function SearchFilters({ filters, onChange, onClose, resultCount }) {
+export default function SearchFilters({ filters, onChange, onClose, resultCount, hideCategory }) {
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
 
@@ -54,14 +54,16 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount 
       )}
 
       <div className="px-4 pb-2">
-        <FilterSection title="Category">
-          <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin -mx-1 px-1">
-            {categories.map(c => (
-              <FilterChip key={c.id} label={c.label} icon={c.icon} active={filters.category === c.id}
-                onClick={() => update("category", c.id)} />
-            ))}
-          </div>
-        </FilterSection>
+        {!hideCategory && (
+          <FilterSection title="Category">
+            <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin -mx-1 px-1">
+              {categories.map(c => (
+                <FilterChip key={c.id} label={c.label} icon={c.icon} active={filters.category === c.id}
+                  onClick={() => update("category", c.id)} />
+              ))}
+            </div>
+          </FilterSection>
+        )}
 
         <FilterSection title="Price Range">
           <div className="grid grid-cols-2 gap-1.5">

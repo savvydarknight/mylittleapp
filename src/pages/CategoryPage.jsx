@@ -3,6 +3,7 @@ import { useParams, Link, useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, ChevronDown, Grid3X3, List, ChevronRight } from "lucide-react";
 import ProductCard from "../components/common/ProductCard";
 import SearchFilters from "../components/search/SearchFilters";
+import FilterBottomSheet from "../components/search/FilterBottomSheet";
 import Pagination from "../components/common/Pagination";
 import Shimmer from "../components/common/Shimmer";
 import { useProducts } from "../hooks/useProducts";
@@ -184,28 +185,17 @@ export default function CategoryPage() {
         {/* Desktop sidebar */}
         <aside className="hidden lg:block w-56 shrink-0 sticky top-52 self-start">
           <SearchFilters
-            filters={{ ...filters, category: "" }}
+            filters={filters}
             onChange={handleFilterChange}
             resultCount={total}
+            hideCategory
           />
         </aside>
 
         {/* Products */}
         <div className="flex-1 min-w-0">
 
-          {/* Mobile filters */}
-          {showFilters && (
-            <div className="lg:hidden mb-4">
-              <SearchFilters
-                filters={{ ...filters, category: "" }}
-                onChange={handleFilterChange}
-                onClose={() => setShowFilters(false)}
-                resultCount={total}
-              />
-            </div>
-          )}
-
-          {loading && (
+          {loading && products.length === 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
@@ -234,9 +224,10 @@ export default function CategoryPage() {
             </div>
           )}
 
-          {!loading && total > 0 && (
+          {products.length > 0 && (
             <div className={cn(
-              "gap-3",
+              "gap-3 transition-opacity duration-150",
+              loading && "opacity-50 pointer-events-none",
               viewMode === "grid"
                 ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
                 : "flex flex-col"
@@ -255,6 +246,14 @@ export default function CategoryPage() {
           )}
         </div>
       </div>
+
+      {showFilters && (
+        <FilterBottomSheet
+          filters={filters}
+          onChange={handleFilterChange}
+          onClose={() => setShowFilters(false)}
+        />
+      )}
     </div>
   );
 }
