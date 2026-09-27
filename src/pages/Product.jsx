@@ -295,6 +295,7 @@ function StickyTabs({ product }) {
   const sentinelRef  = useRef(null);
   const sectionRefs  = useRef({});
   const tabRefs      = useRef({});
+  const stripRef     = useRef(null);
   const isScrollingTo = useRef(false);
 
   // Measure the real sticky header height at runtime
@@ -331,9 +332,13 @@ function StickyTabs({ product }) {
     return () => observers.forEach(o => o.disconnect());
   }, []);
 
-  // Keep active tab button centered in the strip
+  // Keep active tab button centered in the strip — horizontal only, never the page
   useEffect(() => {
-    tabRefs.current[active]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    const btn = tabRefs.current[active];
+    const strip = stripRef.current;
+    if (!btn || !strip) return;
+    const target = btn.offsetLeft - (strip.clientWidth - btn.clientWidth) / 2;
+    strip.scrollTo({ left: target, behavior: "smooth" });
   }, [active]);
 
   const scrollTo = (id) => {
@@ -363,7 +368,7 @@ function StickyTabs({ product }) {
           stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)] -mx-4 sm:-mx-6 lg:mx-0" : "border-b border-gray-100"
         )}
       >
-        <div className={cn("flex overflow-x-auto no-scrollbar", stuck && "px-4 sm:px-6 lg:px-0")}>
+        <div ref={stripRef} className={cn("flex overflow-x-auto no-scrollbar", stuck && "px-4 sm:px-6 lg:px-0")}>
           {TABS.map(({ id, label }) => (
             <button
               key={id}
