@@ -20,7 +20,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function CategoryPage() {
-  const { categoryId } = useParams();
+  const { id: categoryId } = useParams();
   const [sp, setSp] = useSearchParams();
 
   const [category, setCategory]     = useState(null);
