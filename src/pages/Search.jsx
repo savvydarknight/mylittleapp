@@ -39,8 +39,19 @@ export default function Search() {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [preview, setPreview] = useState([]);
+  const [headerH, setHeaderH] = useState(0);
   const searchRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const header = document.querySelector("header");
+      setHeaderH(header ? header.getBoundingClientRect().height : 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   // Sync input with URL
   useEffect(() => { setSearchInput(sp.get("q") || ""); }, [sp.get("q")]);
@@ -150,7 +161,7 @@ export default function Search() {
     <div className="bg-gray-50 min-h-screen">
 
       {/* Sticky toolbar */}
-      <div className="bg-white border-b border-gray-100 sticky top-[104px] md:top-[148px] z-30">
+      <div className="bg-white border-b border-gray-100 sticky z-30" style={{ top: headerH }}>
 
         {/* Search refinement */}
         <div className="container-x py-2.5 border-b border-gray-100">
