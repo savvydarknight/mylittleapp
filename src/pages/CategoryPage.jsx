@@ -89,7 +89,8 @@ export default function CategoryPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const activeFilterCount = [filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
+  const brandCount = filters.brand ? filters.brand.split(",").filter(Boolean).length : 0;
+  const activeFilterCount = brandCount + [filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
 
   return (
     <div className="bg-gray-50 min-h-screen">

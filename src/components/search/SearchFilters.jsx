@@ -25,7 +25,14 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount,
 
   const update = (key, val) => onChange({ ...filters, [key]: val === filters[key] ? "" : val });
   const clear = () => onChange({ category: filters.category || "", brand: "", minPrice: "", maxPrice: "", minRating: "", sort: filters.sort || "relevance" });
-  const activeCount = [filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
+
+  const selectedBrands = filters.brand ? filters.brand.split(",").filter(Boolean) : [];
+  const toggleBrand = (b) => {
+    const next = selectedBrands.includes(b) ? selectedBrands.filter(x => x !== b) : [...selectedBrands, b];
+    onChange({ ...filters, brand: next.join(",") });
+  };
+
+  const activeCount = selectedBrands.length + [filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
   const priceActive = (r) => filters.minPrice === r.min && filters.maxPrice === r.max;
 
   return (
@@ -97,7 +104,7 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount,
         <FilterSection title="Brand">
           <div className="space-y-1 max-h-52 overflow-y-auto scrollbar-thin -mx-1 px-1">
             {brands.map(b => (
-              <FilterChip key={b} label={b} active={filters.brand === b} onClick={() => update("brand", b)} />
+              <FilterChip key={b} label={b} active={selectedBrands.includes(b)} onClick={() => toggleBrand(b)} />
             ))}
           </div>
         </FilterSection>

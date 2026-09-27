@@ -21,7 +21,10 @@ export function useProducts({
           .eq("is_active", true);
 
         if (category)  query = query.eq("category", category);
-        if (brand)     query = query.ilike("brand", brand);
+        if (brand) {
+          const brands = brand.split(",").filter(Boolean);
+          query = brands.length > 1 ? query.in("brand", brands) : query.ilike("brand", brands[0]);
+        }
         if (minPrice)  query = query.gte("price", minPrice);
         if (maxPrice)  query = query.lte("price", maxPrice);
         if (minRating) query = query.gte("rating", minRating);

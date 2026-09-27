@@ -155,7 +155,8 @@ export default function Search() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const activeFilterCount = [filters.category, filters.brand, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
+  const brandCount = filters.brand ? filters.brand.split(",").filter(Boolean).length : 0;
+  const activeFilterCount = brandCount + [filters.category, filters.minPrice || filters.maxPrice, filters.minRating].filter(Boolean).length;
   const noQuery = !filters.q && !filters.category && !filters.brand;
 
   return (
@@ -259,7 +260,7 @@ export default function Search() {
             {filters.q && <> results for "<span className="font-semibold text-gray-900">{filters.q}</span>"</>}
             {!filters.q && noQuery && " products available"}
             {filters.category && <span className="ml-2 badge badge-blue capitalize">{filters.category.replace(/-/g," ")}</span>}
-            {filters.brand && <span className="ml-2 badge badge-purple">{filters.brand}</span>}
+            {filters.brand && <span className="ml-2 badge badge-purple">{filters.brand.split(",").length > 1 ? `${filters.brand.split(",").length} brands` : filters.brand}</span>}
           </p>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -297,7 +298,10 @@ export default function Search() {
         {activeFilterCount > 0 && (
           <div className="container-x pb-2.5 flex items-center gap-2 flex-wrap">
             {filters.category && <FilterChipActive label={filters.category.replace(/-/g," ")} onRemove={() => setFilter({category:""})}/>}
-            {filters.brand && <FilterChipActive label={filters.brand} onRemove={() => setFilter({brand:""})}/>}
+            {filters.brand && filters.brand.split(",").filter(Boolean).map(b => (
+              <FilterChipActive key={b} label={b}
+                onRemove={() => setFilter({ brand: filters.brand.split(",").filter(x => x !== b).join(",") })}/>
+            ))}
             {(filters.minPrice||filters.maxPrice) && (
               <FilterChipActive label={`${filters.minPrice?"$"+filters.minPrice:""}–${filters.maxPrice?"$"+filters.maxPrice:""}`} onRemove={() => setFilter({minPrice:"",maxPrice:""})}/>
             )}
