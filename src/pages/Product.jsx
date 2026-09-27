@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ShoppingCart, Heart, Share2, ChevronRight, ChevronLeft,
@@ -27,8 +27,10 @@ export default function Product() {
   const [adding, setAdding] = useState(false);
   const [lightbox, setLightbox] = useState(false);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
+  useLayoutEffect(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    document.documentElement.style.scrollBehavior = "";
   }, [slug]);
 
   useEffect(() => {
