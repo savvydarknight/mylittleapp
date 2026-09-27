@@ -11,6 +11,7 @@ import ProductRow from "../components/home/ProductRow";
 import StarRating from "../components/common/StarRating";
 import Shimmer from "../components/common/Shimmer";
 import { useProduct, useRelated } from "../hooks/useProducts";
+import { lockScroll, unlockScroll } from "../lib/scrollLock";
 import { formatPrice, getStockStatus, getDiscount, shareProduct, addRecentlyViewed, cn } from "../utils";
 
 export default function Product() {
@@ -491,7 +492,7 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
       {/* Main image */}
       <div
         className="relative bg-white overflow-hidden select-none cursor-zoom-in group"
-        style={{ aspectRatio: "1/1" }}
+        style={{ aspectRatio: "1/1", touchAction: "pan-y" }}
         onClick={onZoom}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -518,9 +519,11 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
         )}
 
         {/* Zoom hint — desktop only */}
-        <div className="hidden sm:flex absolute bottom-3 right-3 bg-white/80 backdrop-blur-sm p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition shadow-sm pointer-events-none items-center gap-1 text-[10px] text-gray-500 font-medium">
+        <button
+          onClick={e => { e.stopPropagation(); onZoom(); }}
+          className="hidden sm:flex absolute bottom-3 right-3 bg-white/80 backdrop-blur-sm p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition shadow-sm hover:bg-white items-center gap-1 text-[10px] text-gray-500 font-medium z-10">
           <ZoomIn size={12}/> Zoom
-        </div>
+        </button>
 
         {/* Nav arrows */}
         {images.length > 1 && (
@@ -575,7 +578,21 @@ function Lightbox({ images, startIdx, onClose }) {
   const [isDragging, setIsDragging] = useState(false);
   const imgRef = useRef(null);
   const dragStart = useRef({ x: 0, y: 0, px: 0, py: 0 });
-  const touchStart = useRef({ x: 0, dist: 0 });
+  const touchStart = useRef({ x: 0, y: 0, dist: 0, px: 0, py: 0 });
+
+  useEffect(() => {
+    lockScroll();
+    return unlockScroll;
+  }, []);
+
+  const clampPos = (nx, ny, s = scale) => {
+    const rect = imgRef.current?.getBoundingClientRect();
+    const parentRect = imgRef.current?.parentElement?.getBoundingClientRect();
+    if (!rect || !parentRect || s <= 1) return { x: 0, y: 0 };
+    const maxX = Math.max(0, (rect.width - parentRect.width) / 2);
+    const maxY = Math.max(0, (rect.height - parentRect.height) / 2);
+    return { x: Math.min(maxX, Math.max(-maxX, nx)), y: Math.min(maxY, Math.max(-maxY, ny)) };
+  };
 
   const resetZoom = () => { setScale(1); setPos({ x: 0, y: 0 }); };
   const prev = useCallback((e) => { e?.stopPropagation(); resetZoom(); setIdx(i => (i - 1 + images.length) % images.length); }, [images.length]);
@@ -597,16 +614,25 @@ function Lightbox({ images, startIdx, onClose }) {
     if (!rect) return;
     const ox = e.clientX - rect.left - rect.width / 2;
     const oy = e.clientY - rect.top - rect.height / 2;
-    setScale(2.5); setPos({ x: -ox * 1.5, y: -oy * 1.5 });
+    setScale(2.5);
+    setPos(clampPos(-ox * 1.5, -oy * 1.5, 2.5));
   };
 
   const onMouseDown = (e) => { if (scale <= 1) return; setIsDragging(true); dragStart.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y }; };
-  const onMouseMove = (e) => { if (!isDragging) return; setPos({ x: dragStart.current.px + (e.clientX - dragStart.current.x), y: dragStart.current.py + (e.clientY - dragStart.current.y) }); };
+  const onMouseMove = (e) => { if (!isDragging) return; setPos(clampPos(dragStart.current.px + (e.clientX - dragStart.current.x), dragStart.current.py + (e.clientY - dragStart.current.y))); };
   const onMouseUp = () => setIsDragging(false);
-  const onWheel = (e) => { e.preventDefault(); const d = e.deltaY < 0 ? 1.15 : 0.88; setScale(s => { const ns = Math.min(Math.max(s * d, 1), 5); if (ns <= 1) setPos({ x: 0, y: 0 }); return ns; }); };
+  const onWheel = (e) => {
+    e.preventDefault();
+    const d = e.deltaY < 0 ? 1.15 : 0.88;
+    setScale(s => {
+      const ns = Math.min(Math.max(s * d, 1), 5);
+      setPos(p => clampPos(p.x, p.y, ns));
+      return ns;
+    });
+  };
 
   const onTouchStart = (e) => {
-    if (e.touches.length === 1) touchStart.current = { x: e.touches[0].clientX, dist: 0 };
+    if (e.touches.length === 1) touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dist: 0, px: pos.x, py: pos.y };
     if (e.touches.length === 2) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -621,12 +647,20 @@ function Lightbox({ images, startIdx, onClose }) {
   };
   const onTouchMove = (e) => {
     if (e.touches.length === 2 && touchStart.current.dist > 0) {
-      e.preventDefault();
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const newDist = Math.sqrt(dx * dx + dy * dy);
-      setScale(s => Math.min(Math.max(s * (newDist / touchStart.current.dist), 1), 5));
+      setScale(s => {
+        const ns = Math.min(Math.max(s * (newDist / touchStart.current.dist), 1), 5);
+        setPos(p => clampPos(p.x, p.y, ns));
+        return ns;
+      });
       touchStart.current.dist = newDist;
+    } else if (e.touches.length === 1 && scale > 1) {
+      setPos(clampPos(
+        touchStart.current.px + (e.touches[0].clientX - touchStart.current.x),
+        touchStart.current.py + (e.touches[0].clientY - touchStart.current.y)
+      ));
     }
   };
 
@@ -655,7 +689,7 @@ function Lightbox({ images, startIdx, onClose }) {
         onWheel={onWheel}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchMove={onTouchMove}
-        style={{ cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in" }}
+        style={{ cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in", touchAction: "none" }}
       >
         <img
           ref={imgRef}

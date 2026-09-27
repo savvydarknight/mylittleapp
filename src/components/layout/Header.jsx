@@ -9,6 +9,7 @@ import {
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { getCategories, getSuggestions } from "../../lib/supabase-queries";
+import { lockScroll, unlockScroll } from "../../lib/scrollLock";
 import { debounce, cn } from "../../utils";
 
 const CAT_ICONS = {
@@ -17,9 +18,6 @@ const CAT_ICONS = {
   gaming: Gamepad2, wearables: Watch, "smart-home": Home,
   accessories: Plug, networking: Wifi,
 };
-
-function lockScroll()   { document.body.style.overflow = "hidden"; }
-function unlockScroll() { document.body.style.overflow = ""; }
 
 export default function Header() {
   const { count, setOpen: setCartOpen } = useCart();
@@ -164,17 +162,20 @@ function SearchBar({ categories, className }) {
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const skipReopen = useRef(false);
 
   const fetchSuggestions = useCallback(debounce(async (val) => {
     if (val.length < 2) { setSuggestions([]); setOpen(false); return; }
     const results = await getSuggestions(val, 8);
+    if (skipReopen.current) return;
     setSuggestions(results);
     setOpen(results.length > 0);
   }, 180), []);
 
-  const handleChange = (e) => { setQ(e.target.value); fetchSuggestions(e.target.value); };
+  const handleChange = (e) => { skipReopen.current = false; setQ(e.target.value); fetchSuggestions(e.target.value); };
 
   const go = (term) => {
+    skipReopen.current = true;
     const p = new URLSearchParams({ q: term });
     if (cat !== "all") p.set("category", cat);
     navigate(`/search?${p}`);
@@ -215,6 +216,8 @@ function SearchBar({ categories, className }) {
       </form>
 
       {open && suggestions.length > 0 && (
+        <>
+        <div className="fixed inset-0 bg-black/25 z-40" onClick={() => setOpen(false)}/>
         <div className="absolute top-full left-0 right-0 bg-white rounded-2xl shadow-2xl border border-gray-100 mt-1.5 py-2 z-50">
           <p className="px-4 pt-1 pb-2 text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Suggestions</p>
           {suggestions.map((s, i) => (
@@ -230,6 +233,7 @@ function SearchBar({ categories, className }) {
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );

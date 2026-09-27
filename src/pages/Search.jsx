@@ -192,6 +192,8 @@ export default function Search() {
 
             {/* Dropdown */}
             {showSuggestions && (
+              <>
+              <div className="fixed inset-0 bg-black/25 z-40" onClick={() => setShowSuggestions(false)}/>
               <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 overflow-hidden">
 
                 {/* Suggestions */}
@@ -249,6 +251,7 @@ export default function Search() {
                   </div>
                 )}
               </div>
+              </>
             )}
           </div>
         </div>
