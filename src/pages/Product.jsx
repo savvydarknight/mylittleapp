@@ -354,7 +354,7 @@ function StickyTabs({ product }) {
         ref={navRef}
         style={{ top: getHeaderH() }}
         className={cn(
-          "sticky z-[51] bg-white transition-shadow duration-200 -mx-4 sm:-mx-6 lg:mx-0",
+          "sticky z-40 bg-white transition-shadow duration-200 -mx-4 sm:-mx-6 lg:mx-0",
           stuck ? "shadow-[0_2px_12px_rgba(0,0,0,0.07)]" : "border-b border-gray-100"
         )}
       >
