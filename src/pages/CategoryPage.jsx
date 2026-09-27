@@ -26,6 +26,17 @@ export default function CategoryPage() {
   const [category, setCategory]     = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode]     = useState("grid");
+  const [headerH, setHeaderH]       = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const header = document.querySelector("header");
+      setHeaderH(header ? header.getBoundingClientRect().height : 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   const filters = {
     category:  categoryId,
@@ -114,7 +125,7 @@ export default function CategoryPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="bg-white border-b border-gray-100 sticky top-[108px] z-30">
+      <div className="bg-white border-b border-gray-100 sticky z-30" style={{ top: headerH }}>
         <div className="container-x py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm text-gray-600">
             {loading
