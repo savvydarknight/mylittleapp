@@ -98,8 +98,8 @@ export default function Product() {
       </div>
 
       <div className="container-x pb-8 lg:py-4">
-        <div className="bg-white lg:rounded-2xl lg:shadow-sm overflow-hidden">
-          <div className="grid lg:grid-cols-[480px_1fr] xl:grid-cols-[520px_1fr]">
+        <div className="bg-white lg:rounded-2xl lg:shadow-sm">
+          <div className="grid lg:grid-cols-[480px_1fr] xl:grid-cols-[520px_1fr] overflow-hidden lg:rounded-t-2xl">
 
             {/* ── Image gallery ───────────────────────────────────────────── */}
             <div className="lg:p-5 lg:border-r border-gray-100">
