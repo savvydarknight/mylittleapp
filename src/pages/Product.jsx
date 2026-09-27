@@ -28,12 +28,15 @@ export default function Product() {
   const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [slug]);
+
+  useEffect(() => {
     if (product) {
       addRecentlyViewed(product.id);
       setActiveImg(0); setQty(1);
-      window.scrollTo({ top: 0 });
     }
-  }, [slug]);
+  }, [product?.id]);
 
   if (loading) return <ProductSkeleton />;
   if (!product) return <NotFound />;
