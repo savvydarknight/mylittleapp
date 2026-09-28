@@ -1,4 +1,11 @@
 import { cn } from "../../utils";
-export default function Shimmer({ className }) {
-  return <div className={cn("shimmer rounded-xl bg-gray-200", className)} aria-hidden="true" />;
+
+export default function Shimmer({ className, style, tone = "light" }) {
+  return (
+    <div
+      className={cn(tone === "dark" ? "shimmer-dark" : "shimmer", "rounded-xl", className)}
+      style={style}
+      aria-hidden="true"
+    />
+  );
 }

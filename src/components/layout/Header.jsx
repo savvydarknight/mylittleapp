@@ -10,6 +10,7 @@ import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { getCategories, getSuggestions } from "../../lib/supabase-queries";
 import { lockScroll, unlockScroll } from "../../lib/scrollLock";
+import Shimmer from "../common/Shimmer";
 import { debounce, cn } from "../../utils";
 
 const CAT_ICONS = {
@@ -24,6 +25,7 @@ export default function Header() {
   const { user, profile, signOut, wishlist } = useAuth();
   const displayName = profile?.name || user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
   const [categories, setCategories] = useState([]);
+  const [catsLoading, setCatsLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -32,7 +34,7 @@ export default function Header() {
   const location = useLocation();
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(console.error);
+    getCategories().then(setCategories).catch(console.error).finally(() => setCatsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -125,6 +127,11 @@ export default function Header() {
 
         <nav className="bg-brand-700 border-t border-brand-500/40">
           <div className="container-x flex items-center gap-0.5 overflow-x-auto no-scrollbar py-1">
+            {catsLoading && Array.from({ length: 9 }).map((_, i) => (
+              <div key={i} className="px-3 py-1.5 shrink-0">
+                <Shimmer tone="dark" className={`h-4 rounded-md ${["w-16","w-14","w-12","w-16","w-14","w-12","w-20","w-16","w-14"][i]}`}/>
+              </div>
+            ))}
             {categories.map(c => {
               const Icon = CAT_ICONS[c.id];
               return (
@@ -149,6 +156,7 @@ export default function Header() {
           displayName={displayName}
           signOut={signOut}
           categories={categories}
+          loading={catsLoading}
           close={() => { setMenuOpen(false); unlockScroll(); }}
         />
       )}
@@ -300,7 +308,7 @@ function UserDropdown({ user, displayName, signOut, close }) {
   );
 }
 
-function SideMenu({ user, displayName, signOut, categories, close }) {
+function SideMenu({ user, displayName, signOut, categories, loading, close }) {
   const navigate = useNavigate();
   const [closing, setClosing] = useState(false);
 
@@ -378,6 +386,15 @@ function SideMenu({ user, displayName, signOut, categories, close }) {
         <div className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="py-2 border-b border-gray-100">
             <p className="px-5 py-2 text-[10px] text-gray-400 uppercase tracking-widest font-bold">Shop by Category</p>
+            {loading && Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3 px-4 py-2.5">
+                <Shimmer className="w-8 h-8 rounded-lg shrink-0"/>
+                <div className="space-y-1.5 flex-1">
+                  <Shimmer className={i % 2 ? "h-3.5 w-20" : "h-3.5 w-24"}/>
+                  <Shimmer className="h-2.5 w-40 max-w-full"/>
+                </div>
+              </div>
+            ))}
             {categories.map(c => (
               <button key={c.id} onClick={() => go(`/category/${c.id}`)}
                 className="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-brand-50 active:bg-brand-100 transition group">

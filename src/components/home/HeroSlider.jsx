@@ -2,17 +2,19 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroSlides } from "../../lib/supabase-queries";
+import HeroSliderSkeleton from "../skeletons/HeroSliderSkeleton";
 import { cn } from "../../utils";
 
 export default function HeroSlider() {
   const [slides, setSlides]     = useState([]);
+  const [loading, setLoading]   = useState(true);
   const [idx, setIdx]           = useState(1);
   const [animated, setAnimated] = useState(true);
   const timerRef    = useRef(null);
   const touchStartX = useRef(0);
 
   useEffect(() => {
-    getHeroSlides().then(setSlides).catch(console.error);
+    getHeroSlides().then(setSlides).catch(console.error).finally(() => setLoading(false));
   }, []);
 
   // ── All hooks must come before any conditional return ──────────────────────
@@ -42,6 +44,7 @@ export default function HeroSlider() {
   }, [startTimer, slides.length]);
 
   // ── Safe to return early now that all hooks are declared ──────────────────
+  if (loading) return <HeroSliderSkeleton />;
   if (!slides.length) return null;
 
   const extended  = [slides.at(-1), ...slides, slides[0]];

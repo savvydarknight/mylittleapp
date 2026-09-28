@@ -89,9 +89,11 @@ export function useProduct(slug) {
 
 export function useRelated(product, max = 8) {
   const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!product) return;
+    setLoading(true);
 
     supabase
       .from("products")
@@ -101,10 +103,11 @@ export function useRelated(product, max = 8) {
       .eq("is_active", true)
       .order("rating", { ascending: false })
       .limit(max)
-      .then(({ data }) => setRelated((data || []).map(normalise)));
+      .then(({ data }) => setRelated((data || []).map(normalise)))
+      .finally(() => setLoading(false));
   }, [product?.id, max]);
 
-  return related;
+  return { related, loading };
 }
 
 function normalise(row) {

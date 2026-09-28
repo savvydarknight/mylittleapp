@@ -2,14 +2,17 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getCategories } from "../../lib/supabase-queries";
 import CategoryIcon from "./CategoryIcon";
+import CategoryGridSkeleton from "../skeletons/CategoryGridSkeleton";
 
 export default function CategoryGrid() {
   const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(console.error);
+    getCategories().then(setCategories).catch(console.error).finally(() => setLoading(false));
   }, []);
 
+  if (loading) return <CategoryGridSkeleton />;
   if (!categories.length) return null;
 
   return (

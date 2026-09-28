@@ -4,6 +4,9 @@ import { ArrowRight, Zap, Shield, Truck, RotateCcw, Star, TrendingUp, Sparkles }
 import HeroSlider from "../components/home/HeroSlider";
 import CategoryGrid from "../components/home/CategoryGrid";
 import ProductRow from "../components/home/ProductRow";
+import ProductRowSkeleton from "../components/skeletons/ProductRowSkeleton";
+import FlashDealsSkeleton from "../components/skeletons/FlashDealsSkeleton";
+import CategoryShowcaseSkeleton from "../components/skeletons/CategoryShowcaseSkeleton";
 import ProductCard from "../components/common/ProductCard";
 import { db as supabase } from "../lib/supabase";
 import {
@@ -16,39 +19,38 @@ import {
 import { formatPrice, getDiscount } from "../utils";
 
 export default function Home() {
-  const [featured,    setFeatured]    = useState([]);
-  const [topDeals,    setTopDeals]    = useState([]);
-  const [phones,      setPhones]      = useState([]);
-  const [laptops,     setLaptops]     = useState([]);
-  const [audio,       setAudio]       = useState([]);
-  const [gaming,      setGaming]      = useState([]);
-  const [wearables,   setWearables]   = useState([]);
-  const [cameras,     setCameras]     = useState([]);
-  const [smarthome,   setSmarthome]   = useState([]);
-  const [newArrivals, setNewArrivals] = useState([]);
-  const [categories,  setCategories]  = useState([]);
+  const [data, setData] = useState({});
+  const [categories, setCategories] = useState(null);
 
   useEffect(() => {
-    getFeaturedProducts(12).then(setFeatured).catch(console.error);
-    getTopDeals(12).then(setTopDeals).catch(console.error);
-    getByCategory("smartphones", 10).then(setPhones).catch(console.error);
-    getByCategory("laptops", 10).then(setLaptops).catch(console.error);
-    getByCategory("audio", 10).then(setAudio).catch(console.error);
-    getByCategory("gaming", 10).then(setGaming).catch(console.error);
-    getByCategory("wearables", 10).then(setWearables).catch(console.error);
-    getByCategory("cameras", 10).then(setCameras).catch(console.error);
-    getByCategory("smart-home", 10).then(setSmarthome).catch(console.error);
-    getCategories().then(setCategories).catch(console.error);
+    const set = (key) => (rows) => setData(d => ({ ...d, [key]: rows || [] }));
+    const safe = (p, key) => p.then(set(key)).catch(e => { console.error(e); set(key)([]); });
 
-    supabase
-      .from("products")
-      .select("*")
-      .eq("is_active", true)
-      .eq("badge", "New")
-      .limit(12)
-      .then(({ data }) => setNewArrivals(data || []))
-      .catch(console.error);
+    safe(getFeaturedProducts(12), "featured");
+    safe(getTopDeals(12), "topDeals");
+    safe(getByCategory("smartphones", 10), "phones");
+    safe(getByCategory("laptops", 10), "laptops");
+    safe(getByCategory("audio", 10), "audio");
+    safe(getByCategory("gaming", 10), "gaming");
+    safe(getByCategory("wearables", 10), "wearables");
+    safe(getByCategory("cameras", 10), "cameras");
+    safe(getByCategory("smart-home", 10), "smarthome");
+    getCategories().then(setCategories).catch(e => { console.error(e); setCategories([]); });
+
+    safe(
+      supabase
+        .from("products")
+        .select("*")
+        .eq("is_active", true)
+        .eq("badge", "New")
+        .limit(12)
+        .then(({ data }) => data),
+      "newArrivals"
+    );
   }, []);
+
+  const rows = (key) => ({ products: data[key] || [], loading: data[key] === undefined });
+  const newArrivals = data.newArrivals;
 
   return (
     <div className="bg-gray-50">
@@ -56,24 +58,24 @@ export default function Home() {
 
         <HeroSlider />
         <CategoryGrid />
-        <FlashDealsBanner deals={topDeals.slice(0, 4)} />
-        <ProductRow title="Featured Products" products={featured} viewAllLink="/search?sort=popular" />
+        <FlashDealsBanner deals={(data.topDeals || []).slice(0, 4)} loading={data.topDeals === undefined} />
+        <ProductRow title="Featured Products" {...rows("featured")} viewAllLink="/search?sort=popular" />
         <BrandSpotlight />
-        <ProductRow title="Today's Best Deals" products={topDeals} viewAllLink="/deals" badge="UP TO 70% OFF" />
-        <ProductRow title="Smartphones" products={phones} viewAllLink="/category/smartphones" />
+        <ProductRow title="Today's Best Deals" {...rows("topDeals")} viewAllLink="/deals" badge="UP TO 70% OFF" />
+        <ProductRow title="Smartphones" {...rows("phones")} viewAllLink="/category/smartphones" />
 
-        {newArrivals.length > 0 && (
-          <ProductRow title="New Arrivals" products={newArrivals} viewAllLink="/search?sort=newest" badge="NEW" />
+        {(newArrivals === undefined || newArrivals.length > 0) && (
+          <ProductRow title="New Arrivals" {...rows("newArrivals")} viewAllLink="/search?sort=newest" badge="NEW" />
         )}
 
         <PromoBanners />
-        <ProductRow title="Laptops & Computers" products={laptops} viewAllLink="/category/laptops" />
-        <ProductRow title="Audio & Headphones" products={audio} viewAllLink="/category/audio" />
+        <ProductRow title="Laptops & Computers" {...rows("laptops")} viewAllLink="/category/laptops" />
+        <ProductRow title="Audio & Headphones" {...rows("audio")} viewAllLink="/category/audio" />
         <CategoryShowcase categories={categories} />
-        <ProductRow title="Gaming" products={gaming} viewAllLink="/category/gaming" />
-        <ProductRow title="Wearables & Smartwatches" products={wearables} viewAllLink="/category/wearables" />
-        <ProductRow title="Cameras & Photography" products={cameras} viewAllLink="/category/cameras" />
-        <ProductRow title="Smart Home" products={smarthome} viewAllLink="/category/smart-home" />
+        <ProductRow title="Gaming" {...rows("gaming")} viewAllLink="/category/gaming" />
+        <ProductRow title="Wearables & Smartwatches" {...rows("wearables")} viewAllLink="/category/wearables" />
+        <ProductRow title="Cameras & Photography" {...rows("cameras")} viewAllLink="/category/cameras" />
+        <ProductRow title="Smart Home" {...rows("smarthome")} viewAllLink="/category/smart-home" />
         <WhyCictehro />
         <TopBrands />
         <RecentlyViewed />
@@ -84,7 +86,8 @@ export default function Home() {
 }
 
 // ─── Flash Deals Banner ───────────────────────────────────────────────────────
-function FlashDealsBanner({ deals }) {
+function FlashDealsBanner({ deals, loading }) {
+  if (loading) return <FlashDealsSkeleton />;
   if (!deals.length) return null;
   return (
     <section className="bg-gradient-to-r from-brand-800 via-brand-700 to-brand-600 rounded-2xl overflow-hidden text-white">
@@ -186,6 +189,7 @@ function PromoBanners() {
 
 // ─── Category Showcase ────────────────────────────────────────────────────────
 function CategoryShowcase({ categories }) {
+  if (categories === null) return <CategoryShowcaseSkeleton />;
   const cats = categories.slice(0, 6);
   if (!cats.length) return null;
   return (
@@ -262,12 +266,15 @@ function TopBrands() {
 // ─── Recently Viewed ──────────────────────────────────────────────────────────
 function RecentlyViewed() {
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(() => JSON.parse(localStorage.getItem("recently_viewed") || "[]").length > 0);
 
   useEffect(() => {
     const ids = JSON.parse(localStorage.getItem("recently_viewed") || "[]");
     if (!ids.length) return;
-    getProductsByIds(ids).then(setProducts).catch(console.error);
+    getProductsByIds(ids).then(setProducts).catch(console.error).finally(() => setLoading(false));
   }, []);
+
+  if (loading) return <ProductRowSkeleton />;
 
   if (!products.length) return (
     <section className="text-center py-8 bg-white rounded-2xl border border-gray-100">

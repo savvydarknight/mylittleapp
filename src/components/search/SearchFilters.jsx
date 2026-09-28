@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, ChevronDown, Check } from "lucide-react";
 import { getCategories, getBrands } from "../../lib/supabase-queries";
+import Shimmer from "../common/Shimmer";
 import { cn } from "../../utils";
 
 const PRICE_RANGES = [
@@ -17,10 +18,12 @@ const RATINGS = [4, 3, 2];
 export default function SearchFilters({ filters, onChange, onClose, resultCount, hideCategory }) {
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
+  const [catsLoading, setCatsLoading] = useState(true);
+  const [brandsLoading, setBrandsLoading] = useState(true);
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(console.error);
-    getBrands().then(setBrands).catch(console.error);
+    getCategories().then(setCategories).catch(console.error).finally(() => setCatsLoading(false));
+    getBrands().then(setBrands).catch(console.error).finally(() => setBrandsLoading(false));
   }, []);
 
   const update = (key, val) => onChange({ ...filters, [key]: val === filters[key] ? "" : val });
@@ -64,10 +67,12 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount,
         {!hideCategory && (
           <FilterSection title="Category">
             <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-thin -mx-1 px-1">
-              {categories.map(c => (
-                <FilterChip key={c.id} label={c.label} icon={c.icon} active={filters.category === c.id}
-                  onClick={() => update("category", c.id)} />
-              ))}
+              {catsLoading
+                ? <FilterRowsSkeleton count={6}/>
+                : categories.map(c => (
+                  <FilterChip key={c.id} label={c.label} icon={c.icon} active={filters.category === c.id}
+                    onClick={() => update("category", c.id)} />
+                ))}
             </div>
           </FilterSection>
         )}
@@ -103,9 +108,11 @@ export default function SearchFilters({ filters, onChange, onClose, resultCount,
 
         <FilterSection title="Brand">
           <div className="space-y-1 max-h-52 overflow-y-auto scrollbar-thin -mx-1 px-1">
-            {brands.map(b => (
-              <FilterChip key={b} label={b} active={selectedBrands.includes(b)} onClick={() => toggleBrand(b)} />
-            ))}
+            {brandsLoading
+              ? <FilterRowsSkeleton count={6}/>
+              : brands.map(b => (
+                <FilterChip key={b} label={b} active={selectedBrands.includes(b)} onClick={() => toggleBrand(b)} />
+              ))}
           </div>
         </FilterSection>
 
@@ -180,4 +187,15 @@ function RatingChip({ value, active, onClick }) {
       </div>
     </button>
   );
+}
+
+const ROW_WIDTHS = ["w-24", "w-16", "w-28", "w-20", "w-14", "w-24"];
+
+function FilterRowsSkeleton({ count }) {
+  return Array.from({ length: count }).map((_, i) => (
+    <div key={i} className="flex items-center gap-2 px-3 py-2">
+      <Shimmer className="w-4 h-4 rounded-md shrink-0"/>
+      <Shimmer className={cn("h-3.5", ROW_WIDTHS[i % ROW_WIDTHS.length])}/>
+    </div>
+  ));
 }

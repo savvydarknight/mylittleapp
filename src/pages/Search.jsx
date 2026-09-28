@@ -5,7 +5,7 @@ import SearchFilters from "../components/search/SearchFilters";
 import FilterBottomSheet from "../components/search/FilterBottomSheet";
 import ProductCard from "../components/common/ProductCard";
 import Pagination from "../components/common/Pagination";
-import Shimmer from "../components/common/Shimmer";
+import ProductCardSkeleton from "../components/common/ProductCardSkeleton";
 import StarRating from "../components/common/StarRating";
 import { useProducts } from "../hooks/useProducts";
 import { getSuggestions, searchProducts } from "../lib/supabase-queries";
@@ -338,18 +338,10 @@ export default function Search() {
           )}
 
           {loading && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                  <Shimmer className="w-full h-44" />
-                  <div className="p-3 space-y-2">
-                    <Shimmer className="h-3 w-full" />
-                    <Shimmer className="h-3 w-3/4" />
-                    <Shimmer className="h-5 w-1/2" />
-                    <Shimmer className="h-8 w-full" />
-                  </div>
-                </div>
-              ))}
+            <div className={cn("gap-3", viewMode==="grid"
+              ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+              : "flex flex-col")}>
+              {Array.from({ length: 12 }).map((_, i) => <ProductCardSkeleton key={i} viewMode={viewMode}/>)}
             </div>
           )}
 

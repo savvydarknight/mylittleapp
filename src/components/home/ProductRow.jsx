@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import ProductCard from "../common/ProductCard";
-import Shimmer from "../common/Shimmer";
+import ProductCardSkeleton from "../common/ProductCardSkeleton";
 
 export default function ProductRow({ title, products = [], loading = false, viewAllLink, badge }) {
   const ref = useRef(null);
@@ -33,13 +33,7 @@ export default function ProductRow({ title, products = [], loading = false, view
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex-none w-44 sm:w-52">
-                <Shimmer className="w-full h-36 sm:h-44 rounded-t-2xl" />
-                <div className="p-3 space-y-2 bg-white rounded-b-2xl border border-t-0 border-gray-100">
-                  <Shimmer className="h-3 w-full" />
-                  <Shimmer className="h-3 w-3/4" />
-                  <Shimmer className="h-5 w-1/2" />
-                  <Shimmer className="h-8 w-full mt-1" />
-                </div>
+                <ProductCardSkeleton />
               </div>
             ))
           : products.map(p => (

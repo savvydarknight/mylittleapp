@@ -9,7 +9,8 @@ import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import ProductRow from "../components/home/ProductRow";
 import StarRating from "../components/common/StarRating";
-import Shimmer from "../components/common/Shimmer";
+import ProductPageSkeleton from "../components/skeletons/ProductPageSkeleton";
+import ProductRowSkeleton from "../components/skeletons/ProductRowSkeleton";
 import { useProduct, useRelated } from "../hooks/useProducts";
 import { lockScroll, unlockScroll } from "../lib/scrollLock";
 import { formatPrice, getStockStatus, getDiscount, shareProduct, addRecentlyViewed, cn } from "../utils";
@@ -21,7 +22,7 @@ export default function Product() {
   const navigate = useNavigate();
 
   const { product, loading } = useProduct(slug);
-  const related = useRelated(product, 10);
+  const { related, loading: relatedLoading } = useRelated(product, 10);
 
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
@@ -41,7 +42,7 @@ export default function Product() {
     }
   }, [product?.id]);
 
-  if (loading) return <ProductSkeleton />;
+  if (loading) return <ProductPageSkeleton />;
   if (!product) return <NotFound />;
 
   const images = product.images || [];
@@ -249,7 +250,12 @@ export default function Product() {
         </div>
 
         {/* ── Related ─────────────────────────────────────────────────────── */}
-        {related.length > 0 && (
+        {relatedLoading && (
+          <div className="mt-8">
+            <ProductRowSkeleton/>
+          </div>
+        )}
+        {!relatedLoading && related.length > 0 && (
           <div className="mt-8">
             <ProductRow title="You May Also Like" products={related} viewAllLink={`/category/${product.category}`}/>
           </div>
@@ -433,37 +439,6 @@ function StickyTabs({ product }) {
           <ReviewsSection product={product}/>
         </section>
 
-      </div>
-    </div>
-  );
-}
-
-/* ── Product Skeleton ─────────────────────────────────────────────────────── */
-function ProductSkeleton() {
-  return (
-    <div className="bg-gray-50 min-h-screen">
-      <div className="container-x py-4">
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="grid lg:grid-cols-[480px_1fr]">
-            <div className="p-4">
-              <Shimmer className="w-full rounded-2xl" style={{ aspectRatio: "1/1" }}/>
-              <div className="flex gap-2 mt-3">
-                {Array.from({length:4}).map((_,i) => <Shimmer key={i} className="w-14 h-14 rounded-xl"/>)}
-              </div>
-            </div>
-            <div className="p-5 space-y-4">
-              <Shimmer className="h-4 w-20"/>
-              <Shimmer className="h-7 w-3/4"/>
-              <Shimmer className="h-4 w-36"/>
-              <Shimmer className="h-10 w-40"/>
-              <Shimmer className="h-12 w-full rounded-xl"/>
-              <div className="grid grid-cols-2 gap-3">
-                <Shimmer className="h-12 rounded-xl"/>
-                <Shimmer className="h-12 rounded-xl"/>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

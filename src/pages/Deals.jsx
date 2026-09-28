@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Zap, ChevronDown, Clock, Tag, TrendingDown } from "lucide-react";
 import ProductCard from "../components/common/ProductCard";
 import Shimmer from "../components/common/Shimmer";
+import ProductCardSkeleton from "../components/common/ProductCardSkeleton";
 import { supabase } from "../lib/supabase";
 import { formatPrice, getDiscount, cn } from "../utils";
 
@@ -103,6 +104,23 @@ export default function Deals() {
             </div>
           </div>
 
+          {loading && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="bg-white/10 rounded-2xl p-3">
+                  <Shimmer tone="dark" className="w-full h-24 rounded-xl mb-2"/>
+                  <Shimmer tone="dark" className="h-3 w-full mb-1.5"/>
+                  <Shimmer tone="dark" className="h-3 w-2/3 mb-2"/>
+                  <div className="flex items-center gap-2">
+                    <Shimmer tone="dark" className="h-4 w-14"/>
+                    <Shimmer tone="dark" className="h-4 w-9 rounded-full"/>
+                  </div>
+                  <Shimmer tone="dark" className="h-3 w-12 mt-1.5"/>
+                </div>
+              ))}
+            </div>
+          )}
+
           {!loading && heroDeals.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
               {heroDeals.map(p => (
@@ -190,17 +208,7 @@ export default function Deals() {
         {/* Skeletons */}
         {loading && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-            {Array.from({ length: 20 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                <Shimmer className="w-full h-40"/>
-                <div className="p-3 space-y-2">
-                  <Shimmer className="h-3 w-full"/>
-                  <Shimmer className="h-3 w-3/4"/>
-                  <Shimmer className="h-5 w-1/2"/>
-                  <Shimmer className="h-8 w-full"/>
-                </div>
-              </div>
-            ))}
+            {Array.from({ length: 20 }).map((_, i) => <ProductCardSkeleton key={i}/>)}
           </div>
         )}
 

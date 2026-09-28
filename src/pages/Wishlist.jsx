@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Heart, ShoppingCart, Trash2, ArrowRight } from "lucide-react";
 import ProductCard from "../components/common/ProductCard";
-import Shimmer from "../components/common/Shimmer";
+import ProductCardSkeleton from "../components/common/ProductCardSkeleton";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { getProductsByIds } from "../lib/supabase-queries";
@@ -82,17 +82,7 @@ export default function Wishlist() {
         {/* Skeletons */}
         {loading && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                <Shimmer className="w-full h-44"/>
-                <div className="p-3 space-y-2">
-                  <Shimmer className="h-3 w-full"/>
-                  <Shimmer className="h-3 w-3/4"/>
-                  <Shimmer className="h-5 w-1/2"/>
-                  <Shimmer className="h-8 w-full"/>
-                </div>
-              </div>
-            ))}
+            {Array.from({ length: 10 }).map((_, i) => <ProductCardSkeleton key={i}/>)}
           </div>
         )}
 

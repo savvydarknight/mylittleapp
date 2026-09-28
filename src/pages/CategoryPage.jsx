@@ -6,6 +6,7 @@ import SearchFilters from "../components/search/SearchFilters";
 import FilterBottomSheet from "../components/search/FilterBottomSheet";
 import Pagination from "../components/common/Pagination";
 import Shimmer from "../components/common/Shimmer";
+import ProductCardSkeleton from "../components/common/ProductCardSkeleton";
 import { useProducts } from "../hooks/useProducts";
 import { getCategories } from "../lib/supabase-queries";
 import { cn } from "../utils";
@@ -98,30 +99,43 @@ export default function CategoryPage() {
       {/* Category hero */}
       <div className="bg-gradient-to-r from-brand-800 to-brand-600 text-white py-8">
         <div className="container-x">
-          <nav className="flex items-center gap-1.5 text-xs text-brand-200 mb-3">
+          <nav className="flex items-center gap-1.5 text-xs text-brand-200 mb-3 h-4">
             <Link to="/" className="hover:text-white transition">Home</Link>
             <ChevronRight size={11} className="text-brand-300 shrink-0"/>
-            <span className="text-white font-medium">{category?.label || categoryId}</span>
+            {category
+              ? <span className="text-white font-medium">{category.label}</span>
+              : <Shimmer tone="dark" className="h-3 w-20 rounded-md"/>}
           </nav>
           <div className="flex items-center gap-4">
-            {category?.icon && (
-              <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-3xl shrink-0">
-                {category.icon}
-              </div>
+            {!category ? (
+              <>
+                <Shimmer tone="dark" className="w-14 h-14 rounded-2xl shrink-0"/>
+                <div className="flex-1 space-y-2">
+                  <Shimmer tone="dark" className="h-7 sm:h-8 w-40 sm:w-56"/>
+                  <Shimmer tone="dark" className="h-3.5 w-52 sm:w-72 max-w-full"/>
+                  <Shimmer tone="dark" className="h-3 w-28"/>
+                </div>
+              </>
+            ) : (
+              <>
+                {category.icon && (
+                  <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-3xl shrink-0">
+                    {category.icon}
+                  </div>
+                )}
+                <div>
+                  <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
+                    {category.label}
+                  </h1>
+                  {category.description && (
+                    <p className="text-brand-200 text-sm mt-1">{category.description}</p>
+                  )}
+                  {loading
+                    ? <Shimmer tone="dark" className="h-3 w-28 mt-2"/>
+                    : <p className="text-brand-300 text-xs mt-1">{total.toLocaleString()} products available</p>}
+                </div>
+              </>
             )}
-            <div>
-              <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
-                {category?.label || categoryId}
-              </h1>
-              {category?.description && (
-                <p className="text-brand-200 text-sm mt-1">{category.description}</p>
-              )}
-              {!loading && (
-                <p className="text-brand-300 text-xs mt-1">
-                  {total.toLocaleString()} products available
-                </p>
-              )}
-            </div>
           </div>
         </div>
       </div>
@@ -131,7 +145,7 @@ export default function CategoryPage() {
         <div className="container-x py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm text-gray-600">
             {loading
-              ? <Shimmer className="h-4 w-32 inline-block"/>
+              ? <Shimmer className="h-5 w-28 inline-block align-middle"/>
               : <><strong className="text-gray-900">{total.toLocaleString()}</strong> products</>
             }
           </p>
@@ -197,17 +211,14 @@ export default function CategoryPage() {
         <div className="flex-1 min-w-0">
 
           {loading && products.length === 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className={cn(
+              "gap-3",
+              viewMode === "grid"
+                ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+                : "flex flex-col"
+            )}>
               {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                  <Shimmer className="w-full h-44"/>
-                  <div className="p-3 space-y-2">
-                    <Shimmer className="h-3 w-full"/>
-                    <Shimmer className="h-3 w-3/4"/>
-                    <Shimmer className="h-5 w-1/2"/>
-                    <Shimmer className="h-8 w-full"/>
-                  </div>
-                </div>
+                <ProductCardSkeleton key={i} viewMode={viewMode}/>
               ))}
             </div>
           )}
