@@ -546,32 +546,64 @@ function ImageGallery({ images, title, discount, badge, activeImg, setActiveImg,
 }
 
 /* ── Lightbox ─────────────────────────────────────────────────────────────── */
+const MAX_SCALE = 5;
+const CLICK_SCALE = 2.5;
+const MOTION = {
+  none:   "none",
+  wheel:  "transform 150ms cubic-bezier(0.2, 0, 0, 1)",
+  smooth: "transform 460ms cubic-bezier(0.22, 1, 0.36, 1)",
+  glide:  "transform 700ms cubic-bezier(0.16, 1, 0.3, 1)",
+};
+
+const clampTo = (v, max) => Math.min(max, Math.max(-max, v));
+const soften = (v, max) => Math.abs(v) <= max ? v : Math.sign(v) * (max + (Math.abs(v) - max) * 0.3);
+
 function Lightbox({ images, startIdx, onClose }) {
   const [idx, setIdx] = useState(startIdx);
-  const [scale, setScale] = useState(1);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
+  const [view, setView] = useState({ scale: 1, x: 0, y: 0, motion: "none" });
+  const [dragging, setDragging] = useState(false);
   const imgRef = useRef(null);
-  const dragStart = useRef({ x: 0, y: 0, px: 0, py: 0 });
-  const touchStart = useRef({ x: 0, y: 0, dist: 0, px: 0, py: 0 });
+  const stageRef = useRef(null);
+  const drag = useRef({ active: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0, samples: [] });
+  const touch = useRef({ x: 0, y: 0, ox: 0, oy: 0, moved: false, dist: 0 });
 
   useEffect(() => {
     lockScroll();
     return unlockScroll;
   }, []);
 
-  const clampPos = (nx, ny, s = scale) => {
-    const rect = imgRef.current?.getBoundingClientRect();
-    const parentRect = imgRef.current?.parentElement?.getBoundingClientRect();
-    if (!rect || !parentRect || s <= 1) return { x: 0, y: 0 };
-    const maxX = Math.max(0, (rect.width - parentRect.width) / 2);
-    const maxY = Math.max(0, (rect.height - parentRect.height) / 2);
-    return { x: Math.min(maxX, Math.max(-maxX, nx)), y: Math.min(maxY, Math.max(-maxY, ny)) };
-  };
+  const getBounds = useCallback((s) => {
+    const img = imgRef.current;
+    const stage = stageRef.current;
+    if (!img || !stage) return { x: 0, y: 0 };
+    return {
+      x: Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2),
+      y: Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2),
+    };
+  }, []);
 
-  const resetZoom = () => { setScale(1); setPos({ x: 0, y: 0 }); };
-  const prev = useCallback((e) => { e?.stopPropagation(); resetZoom(); setIdx(i => (i - 1 + images.length) % images.length); }, [images.length]);
-  const next = useCallback((e) => { e?.stopPropagation(); resetZoom(); setIdx(i => (i + 1) % images.length); }, [images.length]);
+  const zoomAt = useCallback((getNext, focal, motion) => {
+    setView(v => {
+      const s = Math.min(MAX_SCALE, Math.max(1, getNext(v.scale)));
+      if (s <= 1) return { scale: 1, x: 0, y: 0, motion };
+      const stage = stageRef.current?.getBoundingClientRect();
+      if (!stage) return v;
+      const ox = focal ? focal.x - (stage.left + stage.width / 2) : 0;
+      const oy = focal ? focal.y - (stage.top + stage.height / 2) : 0;
+      const ratio = s / v.scale;
+      const b = getBounds(s);
+      return {
+        scale: s,
+        x: clampTo(ox - ratio * (ox - v.x), b.x),
+        y: clampTo(oy - ratio * (oy - v.y), b.y),
+        motion,
+      };
+    });
+  }, [getBounds]);
+
+  const resetView = (motion = "smooth") => setView({ scale: 1, x: 0, y: 0, motion });
+  const prev = useCallback((e) => { e?.stopPropagation(); resetView("none"); setIdx(i => (i - 1 + images.length) % images.length); }, [images.length]);
+  const next = useCallback((e) => { e?.stopPropagation(); resetView("none"); setIdx(i => (i + 1) % images.length); }, [images.length]);
 
   useEffect(() => {
     const fn = (e) => {
@@ -583,71 +615,169 @@ function Lightbox({ images, startIdx, onClose }) {
     return () => window.removeEventListener("keydown", fn);
   }, [next, prev, onClose]);
 
-  const handleDoubleClick = (e) => {
-    if (scale > 1) { resetZoom(); return; }
-    const rect = imgRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const ox = e.clientX - rect.left - rect.width / 2;
-    const oy = e.clientY - rect.top - rect.height / 2;
-    setScale(2.5);
-    setPos(clampPos(-ox * 1.5, -oy * 1.5, 2.5));
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const factor = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0016));
+      zoomAt(s => s * factor, { x: e.clientX, y: e.clientY }, "wheel");
+    };
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+
+  useEffect(() => {
+    const onResize = () => setView(v => {
+      const b = getBounds(v.scale);
+      return { ...v, x: clampTo(v.x, b.x), y: clampTo(v.y, b.y), motion: "none" };
+    });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [getBounds]);
+
+  const freezeMotion = () => {
+    if (view.motion === "none" || !imgRef.current) return { x: view.x, y: view.y };
+    try {
+      const m = new DOMMatrixReadOnly(getComputedStyle(imgRef.current).transform);
+      setView(v => ({ ...v, scale: m.a, x: m.m41, y: m.m42, motion: "none" }));
+      return { x: m.m41, y: m.m42 };
+    } catch {
+      return { x: view.x, y: view.y };
+    }
   };
 
-  const onMouseDown = (e) => { if (scale <= 1) return; setIsDragging(true); dragStart.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y }; };
-  const onMouseMove = (e) => { if (!isDragging) return; setPos(clampPos(dragStart.current.px + (e.clientX - dragStart.current.x), dragStart.current.py + (e.clientY - dragStart.current.y))); };
-  const onMouseUp = () => setIsDragging(false);
-  const onWheel = (e) => {
-    e.preventDefault();
-    const d = e.deltaY < 0 ? 1.15 : 0.88;
-    setScale(s => {
-      const ns = Math.min(Math.max(s * d, 1), 5);
-      setPos(p => clampPos(p.x, p.y, ns));
-      return ns;
-    });
+  const onPointerDown = (e) => {
+    drag.current.moved = false;
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    const start = view.scale > 1 ? freezeMotion() : { x: view.x, y: view.y };
+    drag.current = {
+      active: true, moved: false,
+      sx: e.clientX, sy: e.clientY,
+      ox: start.x, oy: start.y,
+      samples: [{ t: e.timeStamp, x: e.clientX, y: e.clientY }],
+    };
+  };
+
+  const onPointerMove = (e) => {
+    const d = drag.current;
+    if (!d.active || e.pointerType === "touch") return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      d.moved = true;
+      if (view.scale > 1) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDragging(true);
+      }
+    }
+    if (view.scale <= 1) return;
+    d.samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    while (d.samples.length > 2 && e.timeStamp - d.samples[0].t > 100) d.samples.shift();
+    const b = getBounds(view.scale);
+    setView(v => ({ ...v, x: soften(d.ox + dx, b.x), y: soften(d.oy + dy, b.y), motion: "none" }));
+  };
+
+  const endDrag = (e) => {
+    const d = drag.current;
+    if (!d.active) return;
+    d.active = false;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    setDragging(false);
+    if (!d.moved || view.scale <= 1) return;
+    const first = d.samples[0];
+    const last = d.samples[d.samples.length - 1];
+    const span = last.t - first.t;
+    const fresh = e.timeStamp - last.t < 80 && span > 0;
+    const vx = fresh ? (last.x - first.x) / span : 0;
+    const vy = fresh ? (last.y - first.y) / span : 0;
+    const b = getBounds(view.scale);
+    setView(v => ({
+      ...v,
+      x: clampTo(v.x + vx * 240, b.x),
+      y: clampTo(v.y + vy * 240, b.y),
+      motion: "glide",
+    }));
+  };
+
+  const onStageClick = (e) => {
+    if (drag.current.moved || touch.current.moved) return;
+    if (view.scale > 1) { resetView("smooth"); return; }
+    if (e.target === imgRef.current) zoomAt(() => CLICK_SCALE, { x: e.clientX, y: e.clientY }, "smooth");
   };
 
   const onTouchStart = (e) => {
-    if (e.touches.length === 1) touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dist: 0, px: pos.x, py: pos.y };
-    if (e.touches.length === 2) {
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      const start = view.scale > 1 ? freezeMotion() : { x: view.x, y: view.y };
+      touch.current = { x: t.clientX, y: t.clientY, ox: start.x, oy: start.y, moved: false, dist: 0 };
+    } else if (e.touches.length === 2) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
-      touchStart.current.dist = Math.sqrt(dx * dx + dy * dy);
-    }
-  };
-  const onTouchEnd = (e) => {
-    if (e.changedTouches.length === 1 && scale <= 1) {
-      const dx = touchStart.current.x - e.changedTouches[0].clientX;
-      if (Math.abs(dx) > 40) dx > 0 ? next() : prev();
-    }
-  };
-  const onTouchMove = (e) => {
-    if (e.touches.length === 2 && touchStart.current.dist > 0) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const newDist = Math.sqrt(dx * dx + dy * dy);
-      setScale(s => {
-        const ns = Math.min(Math.max(s * (newDist / touchStart.current.dist), 1), 5);
-        setPos(p => clampPos(p.x, p.y, ns));
-        return ns;
-      });
-      touchStart.current.dist = newDist;
-    } else if (e.touches.length === 1 && scale > 1) {
-      setPos(clampPos(
-        touchStart.current.px + (e.touches[0].clientX - touchStart.current.x),
-        touchStart.current.py + (e.touches[0].clientY - touchStart.current.y)
-      ));
+      touch.current.dist = Math.hypot(dx, dy);
+      touch.current.moved = true;
     }
   };
 
+  const onTouchMove = (e) => {
+    const t = touch.current;
+    if (e.touches.length === 2 && t.dist > 0) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / t.dist;
+      t.dist = dist;
+      t.moved = true;
+      zoomAt(s => s * ratio, {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+      }, "none");
+    } else if (e.touches.length === 1) {
+      const p = e.touches[0];
+      const dx = p.clientX - t.x;
+      const dy = p.clientY - t.y;
+      if (Math.hypot(dx, dy) > 8) t.moved = true;
+      if (view.scale > 1) {
+        const b = getBounds(view.scale);
+        setView(v => ({ ...v, x: soften(t.ox + dx, b.x), y: soften(t.oy + dy, b.y), motion: "none" }));
+      }
+    }
+  };
+
+  const onTouchEnd = (e) => {
+    const t = touch.current;
+    if (e.touches.length === 1) {
+      const p = e.touches[0];
+      touch.current = { x: p.clientX, y: p.clientY, ox: view.x, oy: view.y, moved: true, dist: 0 };
+      return;
+    }
+    if (e.touches.length > 0) return;
+    t.dist = 0;
+    if (view.scale <= 1.02) {
+      if (view.scale > 1) resetView("smooth");
+      const c = e.changedTouches[0];
+      const dx = t.x - c.clientX;
+      const dy = t.y - c.clientY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) dx > 0 ? next() : prev();
+      return;
+    }
+    const b = getBounds(view.scale);
+    setView(v => ({ ...v, x: clampTo(v.x, b.x), y: clampTo(v.y, b.y), motion: "glide" }));
+  };
+
+  const zoomed = view.scale > 1;
+
   return (
-    <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center" onClick={() => { if (!isDragging) resetZoom(); }}>
+    <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center">
       <button onClick={onClose} className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition text-white z-10">
         <X size={20}/>
       </button>
       <div className="absolute top-4 left-4 flex items-center gap-3 z-10">
         <span className="bg-white/10 text-white text-xs font-medium px-3 py-1.5 rounded-full">{idx + 1} / {images.length}</span>
-        {scale > 1 && (
-          <button onClick={e => { e.stopPropagation(); resetZoom(); }} className="bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1.5 rounded-full transition">
+        {zoomed && (
+          <button onClick={e => { e.stopPropagation(); resetView("smooth"); }} className="bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1.5 rounded-full transition">
             Reset zoom
           </button>
         )}
@@ -659,20 +789,25 @@ function Lightbox({ images, startIdx, onClose }) {
         </>
       )}
       <div
+        ref={stageRef}
         className="w-full h-full flex items-center justify-center overflow-hidden"
-        onClick={e => e.stopPropagation()}
-        onWheel={onWheel}
-        onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}
-        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchMove={onTouchMove}
-        style={{ cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in", touchAction: "none" }}
+        onClick={onStageClick}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        onPointerUp={endDrag} onPointerCancel={endDrag}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+        style={{ cursor: zoomed ? (dragging ? "grabbing" : "grab") : "default", touchAction: "none" }}
       >
         <img
           ref={imgRef}
           src={images[idx]}
           alt={`Image ${idx + 1}`}
-          onDoubleClick={handleDoubleClick}
           className="max-w-full max-h-full object-contain select-none"
-          style={{ transform: `scale(${scale}) translate(${pos.x / scale}px, ${pos.y / scale}px)`, willChange: "transform" }}
+          style={{
+            transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`,
+            transition: MOTION[view.motion],
+            willChange: "transform",
+            cursor: zoomed ? undefined : "zoom-in",
+          }}
           draggable={false}
           loading="eager"
         />
@@ -680,7 +815,7 @@ function Lightbox({ images, startIdx, onClose }) {
       {images.length > 1 && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 no-scrollbar overflow-x-auto max-w-xs">
           {images.map((img, i) => (
-            <button key={i} onClick={e => { e.stopPropagation(); resetZoom(); setIdx(i); }}
+            <button key={i} onClick={e => { e.stopPropagation(); resetView("none"); setIdx(i); }}
               className={cn("shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 transition", i === idx ? "border-white" : "border-white/30 hover:border-white/60")}>
               <img src={img} alt="" className="w-full h-full object-contain bg-gray-800 p-0.5"/>
             </button>
