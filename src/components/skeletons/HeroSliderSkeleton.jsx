@@ -3,7 +3,7 @@ import Shimmer from "../common/Shimmer";
 export default function HeroSliderSkeleton() {
   return (
     <section
-      className="relative w-full overflow-hidden rounded-2xl shadow-xl"
+      className="relative w-full overflow-hidden rounded-2xl"
       style={{ aspectRatio: "21/10" }}
       aria-hidden="true">
       <Shimmer className="absolute inset-0 rounded-none"/>
@@ -18,11 +18,6 @@ export default function HeroSliderSkeleton() {
           <div className="h-10 w-32 rounded-full bg-white/70"/>
           <div className="h-10 w-28 rounded-full bg-white/50"/>
         </div>
-      </div>
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
-        <div className="w-6 h-1.5 rounded-full bg-white/80"/>
-        <div className="w-1.5 h-1.5 rounded-full bg-white/50"/>
-        <div className="w-1.5 h-1.5 rounded-full bg-white/50"/>
       </div>
     </section>
   );

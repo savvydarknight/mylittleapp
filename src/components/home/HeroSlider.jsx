@@ -67,7 +67,7 @@ export default function HeroSlider() {
 
   return (
     <section
-      className="relative w-full overflow-hidden rounded-2xl shadow-xl"
+      className="relative w-full overflow-hidden rounded-2xl"
       aria-label="Featured promotions"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
@@ -128,30 +128,15 @@ export default function HeroSlider() {
       <button
         onClick={() => { prev(); startTimer(); }}
         aria-label="Previous slide"
-        className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/30 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition hidden sm:flex z-10">
-        <ChevronLeft size={20} />
+        className="absolute left-0 top-0 bottom-0 w-14 sm:w-20 flex items-center justify-start pl-4 sm:pl-6 text-white/60 hover:text-white transition-colors duration-300 hidden sm:flex z-10">
+        <ChevronLeft size={22} strokeWidth={1.25} />
       </button>
       <button
         onClick={() => { next(); startTimer(); }}
         aria-label="Next slide"
-        className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/30 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition hidden sm:flex z-10">
-        <ChevronRight size={20} />
+        className="absolute right-0 top-0 bottom-0 w-14 sm:w-20 flex items-center justify-end pr-4 sm:pr-6 text-white/60 hover:text-white transition-colors duration-300 hidden sm:flex z-10">
+        <ChevronRight size={22} strokeWidth={1.25} />
       </button>
-
-      {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-        {slides.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => { jump(i + 1); startTimer(); }}
-            aria-label={`Slide ${i + 1}`}
-            className={cn(
-              "rounded-full transition-all duration-500",
-              i === realIdx ? "bg-white w-6 h-1.5" : "bg-white/40 w-1.5 h-1.5"
-            )}
-          />
-        ))}
-      </div>
 
       {/* Counter */}
       <div className="absolute top-4 right-4 bg-black/30 text-white text-xs font-semibold px-2.5 py-1 rounded-full z-10 hidden sm:block">
