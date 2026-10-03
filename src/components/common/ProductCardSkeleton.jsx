@@ -3,7 +3,7 @@ import Shimmer from "./Shimmer";
 export default function ProductCardSkeleton({ viewMode = "grid" }) {
   if (viewMode === "list") {
     return (
-      <div className="card flex gap-4 p-4">
+      <div className="card flex gap-4 p-4 rounded-none shadow-none">
         <Shimmer className="shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-xl"/>
         <div className="flex-1 min-w-0 flex flex-col gap-2 py-0.5">
           <Shimmer className="h-2.5 w-16"/>
@@ -24,7 +24,7 @@ export default function ProductCardSkeleton({ viewMode = "grid" }) {
   }
 
   return (
-    <div className="card flex flex-col overflow-hidden">
+    <div className="card flex flex-col overflow-hidden rounded-none shadow-none">
       <Shimmer className="w-full rounded-none" style={{ aspectRatio: "1/1" }}/>
       <div className="flex flex-col flex-1 p-2.5 sm:p-3 gap-1.5">
         <Shimmer className="h-2.5 w-12"/>

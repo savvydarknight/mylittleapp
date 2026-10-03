@@ -41,7 +41,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
   if (viewMode === "list") {
     return (
       <Link to={productPath(product)}
-        className={cn("card group flex gap-4 p-4 hover:shadow-lg transition-all", className)}>
+        className={cn("card group flex gap-4 p-4 rounded-none shadow-none hover:shadow-none transition-colors", className)}>
         <div className="shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-xl overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
           <img src={imgSrc} alt={product.title} onError={() => setImgErr(true)}
             className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
@@ -77,7 +77,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
 
   return (
     <Link to={productPath(product)}
-      className={cn("card group flex flex-col overflow-hidden hover:-translate-y-0.5 transition-all duration-200", className)}>
+      className={cn("card group flex flex-col overflow-hidden rounded-none shadow-none hover:shadow-none transition-colors duration-200", className)}>
 
       {/* Image */}
       <div className="relative overflow-hidden bg-white" style={{ aspectRatio: "1/1" }}>
@@ -104,7 +104,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
 
         {stock.label === "Out of stock" && (
           <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
-            <span className="text-xs font-bold text-gray-500 bg-white border border-gray-300 px-3 py-1 rounded-full">
+            <span className="text-xs font-bold text-gray-500 bg-white px-3 py-1 rounded-full">
               Out of Stock
             </span>
           </div>
@@ -112,12 +112,12 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
 
         <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200">
           <button onClick={handleWishlist} aria-label="Wishlist"
-            className={cn("w-7 h-7 sm:w-8 sm:h-8 rounded-full shadow-md flex items-center justify-center transition",
+            className={cn("w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition",
               wishlisted ? "bg-red-500 text-white" : "bg-white text-gray-400 hover:text-red-500")}>
             <Heart size={13} className={wishlisted ? "fill-white" : ""}/>
           </button>
           <button onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} aria-label="Quick view"
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md flex items-center justify-center text-gray-400 hover:text-brand-600 transition">
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white flex items-center justify-center text-gray-400 hover:text-brand-600 transition">
             <Eye size={13}/>
           </button>
         </div>

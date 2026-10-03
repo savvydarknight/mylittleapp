@@ -29,7 +29,7 @@ export default function ProductRow({ title, products = [], loading = false, view
           )}
         </div>
       </div>
-      <div ref={ref} className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+      <div ref={ref} className="flex gap-0 overflow-x-auto no-scrollbar pb-2">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex-none w-44 sm:w-52">

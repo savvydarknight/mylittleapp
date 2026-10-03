@@ -207,7 +207,7 @@ export default function Deals() {
 
         {/* Skeletons */}
         {loading && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-0">
             {Array.from({ length: 20 }).map((_, i) => <ProductCardSkeleton key={i}/>)}
           </div>
         )}
@@ -225,7 +225,7 @@ export default function Deals() {
         {/* Grid */}
         {!loading && total > 0 && (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-0">
               {products.map(p => (
                 <ProductCard key={p.id} product={p}/>
               ))}

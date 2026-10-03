@@ -212,7 +212,7 @@ export default function CategoryPage() {
 
           {loading && products.length === 0 && (
             <div className={cn(
-              "gap-3",
+              "gap-0",
               viewMode === "grid"
                 ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
                 : "flex flex-col"

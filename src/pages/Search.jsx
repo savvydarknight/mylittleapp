@@ -338,7 +338,7 @@ export default function Search() {
           )}
 
           {loading && (
-            <div className={cn("gap-3", viewMode==="grid"
+            <div className={cn("gap-0", viewMode==="grid"
               ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
               : "flex flex-col")}>
               {Array.from({ length: 12 }).map((_, i) => <ProductCardSkeleton key={i} viewMode={viewMode}/>)}
@@ -346,7 +346,7 @@ export default function Search() {
           )}
 
           {!loading && total > 0 && (
-            <div className={cn("gap-3", viewMode==="grid"
+            <div className={cn("gap-0", viewMode==="grid"
               ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
               : "flex flex-col")}>
               {products.map(p => <ProductCard key={p.id} product={p} viewMode={viewMode}/>)}

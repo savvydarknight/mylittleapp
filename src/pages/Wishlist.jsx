@@ -81,7 +81,7 @@ export default function Wishlist() {
 
         {/* Skeletons */}
         {loading && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-0">
             {Array.from({ length: 10 }).map((_, i) => <ProductCardSkeleton key={i}/>)}
           </div>
         )}
@@ -103,7 +103,7 @@ export default function Wishlist() {
         {/* Grid */}
         {!loading && products.length > 0 && (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-0">
               {products.map(p => (
                 <div key={p.id} className="relative group">
                   <ProductCard product={p}/>
