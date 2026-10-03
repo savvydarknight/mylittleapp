@@ -42,7 +42,7 @@ export default function ProductCard({ product, viewMode = "grid", className }) {
     return (
       <Link to={productPath(product)}
         className={cn("card group flex gap-4 p-4 rounded-none shadow-none hover:shadow-none transition-colors", className)}>
-        <div className="shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-xl overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
+        <div className="shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-none overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
           <img src={imgSrc} alt={product.title} onError={() => setImgErr(true)}
             className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
             loading="lazy"/>
