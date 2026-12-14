@@ -1,37 +1,9 @@
 # Cictehro — Marketplace v2.0
 
-A complete, e-commerce platform. 458+ products, 19 pages, fully functional.
+A complete, e-commerce platform. 
 
 ## Quick Start
 
-```bash
-# 1. Clone your repo
-git clone https://github.com/yourusername/cictehro.git && cd cictehro
-
-# 2. Install
-npm install
-
-# 3. Environment
-cp .env.example .env
-# Edit VITE_API_URL if connecting a real backend
-
-# 4. Run
-npm run dev          # → http://localhost:5173
-
-# 5. Build
-npm run build        # → dist/ folder
-npm run preview      # preview production build
-```
-
-## Deploy to Vercel (5 minutes)
-
-1. Push to GitHub
-2. vercel.com → New Project → Import repo
-3. Framework: **Vite** (auto-detected)
-4. Add env var: `VITE_API_URL` = your backend URL
-5. Deploy → Add your domain
-
-`vercel.json` handles SPA routing automatically.
 
 ## Stack
 
@@ -69,30 +41,14 @@ npm run preview      # preview production build
 | Sell | `/sell` | Seller registration + pricing plans |
 | 404 | `*` | Not found |
 
-## Product Data (458 products)
+## Product Data 
 
-All products are in `src/data/products.js`. Categories:
-- 📱 Smartphones (80+ — Apple, Samsung, Google, OnePlus, Xiaomi, Infinix, Tecno...)
-- 💻 Laptops (50+ — Apple, Dell, HP, Lenovo, Asus, Razer, MSI...)
-- 🎧 Audio (55+ — Sony, Apple, Bose, JBL, Sennheiser, B&O...)
-- 📲 Tablets (30 — Apple, Samsung, Microsoft, Lenovo...)
-- 📺 TVs & Monitors (30 — Samsung, LG, Sony, Hisense...)
-- 📷 Cameras (25 — Sony, Canon, Nikon, Fujifilm, GoPro, DJI...)
-- 🎮 Gaming (40 — PlayStation, Xbox, Nintendo, Razer, Logitech...)
-- ⌚ Wearables (25 — Apple, Samsung, Garmin, Fitbit...)
-- 🏠 Smart Home (30 — Amazon, Google, Philips, Ring, iRobot...)
-- 🔌 Accessories (40 — Apple, Anker, Belkin, Logitech...)
-- 📡 Networking (15 — ASUS, TP-Link, Netgear, Ubiquiti...)
-
-All images from Unsplash (real, stable URLs, no API key needed).
-
-## Connecting a Backend (Plug & Play)
 
 The app is designed to work with or without a backend:
 
 **Without backend:** Everything works with local product data. Cart and auth use localStorage.
 
-**With backend:** Set `VITE_API_URL` and the app will call your API for:
+**With backend:** `VITE_API_URL` 
 - `GET /api/products` — product listings
 - `GET /api/products/:slug` — single product
 - `GET /api/search/products` — search results
@@ -104,24 +60,18 @@ The local data layer in `src/data/products.js` provides identical shape to what 
 
 ## Admin & Seller Dashboards
 
-This is the **customer-facing** app. Connect it to:
-- **admin.cictehro.com** — your admin dashboard (inventory, orders, analytics)
-- **seller.cictehro.com** — your seller portal (listings, payouts, reports)
-
-Both dashboards should call the same backend API. The product data shape in `products.js` is the schema to match.
-
 ## Demo Credentials
 
 Sign In with: `alex@demo.com` / `Demo1234`
 
 ## Customization
 
-- **Colors:** Edit `tailwind.config.js` → `brand` and `accent`
-- **Products:** Edit `src/data/products.js`
-- **Hero slides:** Edit `HERO_SLIDES` in `src/data/products.js`
-- **Categories:** Edit `CATEGORIES` in `src/data/products.js`
-- **Footer links:** Edit `src/components/layout/Footer.jsx`
-- **Nav categories:** Edit `CATEGORIES` in `src/data/products.js`
+- **Colors:**  `tailwind.config.js` → `brand` and `accent`
+- **Products:**  `src/data/products.js`
+- **Hero slides:**  `HERO_SLIDES` in `src/data/products.js`
+- **Categories:**  `CATEGORIES` in `src/data/products.js`
+- **Footer links:**  `src/components/layout/Footer.jsx`
+- **Nav categories:**  `CATEGORIES` in `src/data/products.js`
 
 ---
 © 2025 Cictehro Inc. Built with React + Vite + Tailwind CSS.
